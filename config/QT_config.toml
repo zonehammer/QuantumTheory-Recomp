@@ -31,7 +31,29 @@ setjmp_address  = 0x824C9030
 longjmp_address = 0x824C8D10
 
 # Functions whose branches or switch tables leave the analyser's bounds
-# (tools/fix_switch_bounds.py): filled in after the first recompile.
+# (first recompile, 24 Dec 2026), one entry per real function, none in .pdata. Don't add the
+# addresses 8 bytes before a .pdata function that fix_switch_bounds.py proposes: those 8 bytes
+# are exception data, and an entry there would hide the real function.
 functions = [
-    # (none yet)
+    { address = 0x82147228, size = 0x208 },
+    { address = 0x8214A7D8, size = 0xDC },
+    { address = 0x82154718, size = 0x1F8 },
+    { address = 0x821AF780, size = 0x94 },
+    { address = 0x821D3EF0, size = 0x238 },
+    { address = 0x8222EC48, size = 0x194 },
+    { address = 0x8222EDE0, size = 0xF4 },
+    { address = 0x82243220, size = 0x150 },
+    { address = 0x822752A0, size = 0x2A4 },
+    { address = 0x82278D20, size = 0x6C0 },
+    { address = 0x82284560, size = 0x2F0 },
+    { address = 0x822B66C0, size = 0x204 },
+    { address = 0x822EAFB0, size = 0xF0 },
+    { address = 0x822EF798, size = 0x88 },
+    { address = 0x82333D70, size = 0x238 },
+    { address = 0x8233B1C8, size = 0x68 },
+    { address = 0x82388640, size = 0x108 },
+    { address = 0x823F3038, size = 0x124 },
+    { address = 0x823F3290, size = 0xD0 },
+    { address = 0x823F3360, size = 0x25C },
+    { address = 0x82428D10, size = 0xE0 },
 ]

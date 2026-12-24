@@ -12,8 +12,9 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 - [x] Phase 1: project set up. No CI run yet (nothing is pushed until the user says so; all builds on their PC).
 - [x] Phase 2: disc extracted and checked, `default.xex` unpacked and checked against its page hashes.
-- [ ] Phase 3: helpers, setjmp / longjmp and jump tables are in `config/`. XenonRecomp has **not** been run yet.
-- [ ] Nothing has been compiled yet, on any machine.
+- [ ] Phase 3: first recompile on 24 Dec 2026 ran to the end: 85 files, one unknown instruction (lhbrx, now in the
+  patch), 21 functions cut short (now in the config). Recompile again to confirm.
+- [ ] The runtime and the generated code haven't been compiled yet.
 
 ## The disc
 
@@ -31,7 +32,11 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 - setjmp 0x824C9030 (no direct callers), longjmp 0x824C8D10 (3 callers).
 - 116 switch tables: 113 find_jump_tables.py, 2 find_inline_tables.py, 1 by hand (0x82349E08: its bounds check
   comes after the table code). All other `bctr` sites were classified: import thunks, virtual calls, function pointers.
-- `functions` in the config is empty: run tools/fix_switch_bounds.py after the first recompile.
+- `functions` has 21 entries, one per real function. fix_switch_bounds.py proposed 126: 80 were pieces inside those
+  21, and 25 started 8 bytes before a `.pdata` function (exception data). An entry there would hide the real
+  function, so don't add them; the "// ERROR" lines in those 8-bytes-early copies are harmless (nothing calls them).
+- Windows Defender quarantined `XenonRecomp.exe` (Trojan, a generic verdict) about a minute after it finished on
+  24 Dec 2026. Source checked: upstream commit ddd128b plus our patch, nothing else.
 
 ## Not checked yet
 
