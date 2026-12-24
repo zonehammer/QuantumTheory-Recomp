@@ -152,6 +152,8 @@ def main():
     ap.add_argument("--toolchain", choices=["auto", "mingw", "clang-cl"], default="auto",
                     help="auto: clang/clang++ (llvm-mingw on Windows); clang-cl: Visual Studio's Clang")
     ap.add_argument("--jobs", type=int, default=0, help="parallel compile jobs (default: all cores)")
+    ap.add_argument("--recompile-only", action="store_true",
+                    help="stop once generated/ppc is written (to check the recompiler's output before the long build)")
     ap.add_argument("--debug", action="store_true", help="RelWithDebInfo build (debug symbols)")
     ap.add_argument("--llvm-mingw", help="(Linux) llvm-mingw folder, for the Windows build that runs under Proton")
     ap.add_argument("--host-xenonrecomp", help="(Linux) a XenonRecomp already built for this machine")
@@ -218,6 +220,10 @@ def main():
         run(configure)  # pick up the generated sources
     else:
         print("   generated/ppc is up to date with config/")
+
+    if args.recompile_only:
+        print("\nDone: generated/ppc is written. Nothing else was built (--recompile-only).")
+        return
 
     step("Building (the first build compiles ~250 MB of generated C++ and takes a while)")
     run(["cmake", "--build", BUILD] + jobs)
@@ -330,6 +336,10 @@ def main_linux(args):
         run(configure)
     else:
         print("   generated/ppc is up to date with config/")
+
+    if args.recompile_only:
+        print("\nDone: generated/ppc is written. Nothing else was built (--recompile-only).")
+        return
 
     step("Building (the first build compiles ~250 MB of generated C++ and takes a while)")
     run(["cmake", "--build", win_build, "--target", "QTRecomp", "QTLauncher"] + jobs)
