@@ -606,6 +606,8 @@ namespace qt::qt_icons
         }
         if (face)
             k = std::max(k, bh * (clear ? 0.96f : 1.02f)), w = KeyWidth(labels[0], k);
+        if (face && clear)   // the menus' words start right beside it
+            w = std::min(w, 37.f);
         if (widest > 0 && w > widest)
         {
             k = std::max(k * widest / w, face ? bh * 0.8f : 0.f);

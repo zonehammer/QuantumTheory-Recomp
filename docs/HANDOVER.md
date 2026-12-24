@@ -41,9 +41,8 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 ## Not checked yet
 
-- The redrawn button prompts and the launcher's Add DLC compile, and the art was checked on the disc's textures, but
-  neither has been played yet. No DLC package has been tried.
-- The Controls screen's drawing of an Xbox controller (`padconfig_parts.gsr`) stays as it is for every prompt style.
+- The launcher's Add DLC: no DLC package has been tried.
+- The Controls screen's picture for each prompt style (`qt_pad_picture.h`): looked at outside the game only.
 - Cheats have no Quantum Theory hooks yet.
 
 ## The game's packs and button icons
@@ -56,6 +55,9 @@ full size, each piece's packed size, then the pieces (zlib). `.gsr` is one textu
 `qt_prompt_icons.h` knows the 14 textures with buttons in them by hash and draws matching Xbox, PlayStation or keyboard ones at 2 or
 4 times the size (`ReplaceTexture` in `prompts.cpp`; log lines start "Prompts:"). Changing the option, the
 controller or a key applies at once.
+
+The Controls screen's picture (`padconfig_parts.gsr`, 512x512) holds the controller and the lines to the words round
+it; the words are separate. `qt_pad_picture.h` draws the whole texture again: the lines' outer ends must stay where they are.
 
 ## The camera
 
@@ -73,10 +75,10 @@ The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / rig
 never less than 1.0 unless in slow motion: twice the speed at 60 FPS (played 24 Dec 2026). `qt_fps.cpp` removes
 that floor above 30 FPS and times slow motion and the loading movie's fades in real frames. Its log lines start
 "Game speed:"; "Game clock: 100%" in the performance log is the right speed (99.75% at 120 FPS on 24 Dec 2026).
-- Crosshairs: one flat model per weapon (`media/model/screen/weapon/gunsites/weapon_*_gunsite_dsp`, 124 or 252 pixels across at 1280x720). `sub_82227E30` makes a model's vertex buffers; `qt_crosshair.cpp` resizes the corners there and on a change (not played yet).
-- Aiming: player +3332 aiming, +3336 = 1 through a scope; the camera switches to an entry of its own (140 bytes, +80 angle, +88 on the distances, `sub_8223C1A0`). `aim_view` widens it (`qt_camera.cpp`, not played yet).
-- V-Sync: 40 FPS at 240 Hz held each frame for exactly 6 refreshes (24 Dec 2026 log). The switch used to need a restart; `renderer::SetVsync` now makes the swap chain again (not played yet).
-- Startup logo movie (`S_0000*.wmv`, 6 seconds): no button ends it. Object at 825A1538, movie 825A153C, state 825A1540; `sub_82287610` plays it. `qt_fps.cpp` (`SkipLogoMovie`) ends it at its first picture when skip_intro is on (not played yet).
+- Crosshairs: one flat model per weapon (`media/model/screen/weapon/gunsites/weapon_*_gunsite_dsp`, 124 or 252 pixels across at 1280x720). `sub_82227E30` makes a model's vertex buffers; `qt_crosshair.cpp` resizes the corners there and on a change (played 24 Dec 2026).
+- Aiming: player +3332 aiming, +3336 = 1 through a scope; the camera switches to an entry of its own (140 bytes, +80 angle, +88 on the distances, `sub_8223C1A0`). `aim_view` widens it (`qt_camera.cpp`, played 24 Dec 2026).
+- V-Sync: 40 FPS at 240 Hz held each frame for exactly 6 refreshes (24 Dec 2026 log). The switch used to need a restart; `renderer::SetVsync` now makes the swap chain again (played 24 Dec 2026).
+- Startup logo movie (`S_0000*.wmv`, 6 seconds): no button ends it. Object at 825A1538, movie 825A153C, state 825A1540; `sub_82287610` plays it. `qt_fps.cpp` (`SkipLogoMovie`) ends it at its first picture when skip_intro is on (played 24 Dec 2026).
 
 ## The title screen's message box
 

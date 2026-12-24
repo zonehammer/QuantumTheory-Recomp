@@ -28,7 +28,7 @@
 #include "ppc_context.h"
 #include "prompt_art.h"
 #include "prompt_art_ps.h"
-#include "qt_prompt_icons.h"
+#include "qt_pad_picture.h"
 
 #include <algorithm>
 #include <cmath>
@@ -642,12 +642,28 @@ namespace qt::prompts
         static const bool s_off = std::getenv("QT_NO_HD_TEXTURES") != nullptr;
         const bool sheetSize = format == 20 && w == 128 && h == 512;
         const bool pageSize = (format == 18 || format == 20) && w == 1024 && h == 512;
-        if (s_off || !tiled || endian != 1 || (!sheetSize && !pageSize))
+        const bool padSize = format == 20 && w == qt_icons::kPadPictureSize && h == qt_icons::kPadPictureSize;
+        if (s_off || !tiled || endian != 1 || (!sheetSize && !pageSize && !padSize))
             return false;
         std::vector<uint8_t> lin;
         uint64_t hash;
         if (!LinearBlocks(format, w, h, tiled, endian, pitch, data, lin, hash))
             return false;
+        const Art art = WantedArt();
+        const qt_icons::Style style = art == Art::Xbox ? qt_icons::Style::Xbox
+                                    : art == Art::PlayStation ? qt_icons::Style::PlayStation : qt_icons::Style::Keyboard;
+        static const char* kArt[] = { "Xbox", "PlayStation", "keyboard / mouse" };
+        if (padSize && hash == qt_icons::kPadPictureHash)   // the picture on the Controls screen
+        {
+            if (!rgba)   // it is shown at its own size on a 720p screen
+                scale = uint32_t(std::clamp(qt::options::RunningResolutionScale(), 2, 4));
+            else
+            {
+                *rgba = std::move(qt_icons::PadPicture(style, scale, QtKey).px);
+                qt::Log("Prompts: Controls screen picture - %s", kArt[int(art)]);
+            }
+            return true;
+        }
         const qt_icons::Sheet* sheet = qt_icons::Find(format, w, h, hash);
         if (!rgba)
         {
@@ -664,21 +680,14 @@ namespace qt::prompts
             DecodeDxt1(lin.data(), int(w), int(h), px.data());
         else
             DecodeDxt5(lin.data(), int(w), int(h), px.data());
-        const Art art = WantedArt();
         qt_icons::Canvas out;
         if (sheet)
-            out = qt_icons::Redraw(*sheet, px, int(scale),
-                                   art == Art::Xbox ? qt_icons::Style::Xbox
-                                   : art == Art::PlayStation ? qt_icons::Style::PlayStation : qt_icons::Style::Keyboard,
-                                   QtKey);
+            out = qt_icons::Redraw(*sheet, px, int(scale), style, QtKey);
         else
             out = qt_icons::Enlarge(px, int(w), int(h), int(scale));
         *rgba = std::move(out.px);
         if (sheet)
-        {
-            static const char* kArt[] = { "Xbox", "PlayStation", "keyboard / mouse" };
             qt::Log("Prompts: %s - %s art (%zu icons)", sheet->name, kArt[int(art)], sheet->icons.size());
-        }
         return true;
     }
 #endif

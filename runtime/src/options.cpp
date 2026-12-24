@@ -499,7 +499,7 @@ namespace qt::options
         s_asyncShaders = 1;
         s_shaderPreload = 1;
         s_gpuWait = 1;
-        s_vsync = 1;   // frame pacing: each frame shown for exactly 3 refreshes at 120 Hz (from the next start)
+        SetVsync(true);   // frame pacing: each frame shown for exactly 3 refreshes at 120 Hz
         ApplyFps();
         Save();
         Log("Options: handheld preset");
