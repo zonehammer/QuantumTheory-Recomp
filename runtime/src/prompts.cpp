@@ -28,6 +28,7 @@
 #include "ppc_context.h"
 #include "prompt_art.h"
 #include "prompt_art_ps.h"
+#include "qt_prompt_icons.h"
 
 #include <algorithm>
 #include <cmath>
@@ -605,9 +606,90 @@ namespace qt::prompts
         }
     }
 
+#if GAME_QT
+    namespace
+    {
+        using qt::prompt_art::Label;
+        using qt::prompt_art::Rgba;
+        using qt::prompt_art::Symbol;
+
+        // What a pad button or stick direction is on the keyboard / mouse.
+        bool QtKey(const char* id, Label& label)
+        {
+            static const struct { const char* id; Symbol sym; } kPad[] = {
+                { "A", Symbol::Cross }, { "B", Symbol::Circle }, { "X", Symbol::Square }, { "Y", Symbol::Triangle },
+                { "LB", Symbol::L1 }, { "RB", Symbol::R1 }, { "LT", Symbol::L2 }, { "RT", Symbol::R2 },
+                { "START", Symbol::Start }, { "BACK", Symbol::Back }, { "LTHUMB", Symbol::LPress },
+                { "RTHUMB", Symbol::RPress }, { "DPAD_UP", Symbol::Up }, { "DPAD_DOWN", Symbol::Down },
+                { "DPAD_LEFT", Symbol::Left }, { "DPAD_RIGHT", Symbol::Right }, { "LOOK", Symbol::RStick },
+            };
+            for (auto& p : kPad)
+                if (!std::strcmp(p.id, id))
+                    return KeyboardLabel(p.sym, label);
+            std::string action = id;   // MOVE_UP ...
+            for (auto& c : action)
+                c = char(std::tolower(static_cast<unsigned char>(c)));
+            label.kind = Label::Kind::Text;
+            label.text = qt::prompt_art::ShortKeyName(FirstKey(action.c_str()));
+            return !label.text.empty();
+        }
+    }
+
+    // Quantum Theory's button icons (qt_prompt_icons.h), at 2 or 4 times their size.
+    bool QtReplaceTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
+                          const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba)
+    {
+        static const bool s_off = std::getenv("QT_NO_HD_TEXTURES") != nullptr;
+        const bool sheetSize = format == 20 && w == 128 && h == 512;
+        const bool pageSize = (format == 18 || format == 20) && w == 1024 && h == 512;
+        if (s_off || !tiled || endian != 1 || (!sheetSize && !pageSize))
+            return false;
+        std::vector<uint8_t> lin;
+        uint64_t hash;
+        if (!LinearBlocks(format, w, h, tiled, endian, pitch, data, lin, hash))
+            return false;
+        const qt_icons::Sheet* sheet = qt_icons::Find(format, w, h, hash);
+        if (!rgba)
+        {
+            // Whichever style is chosen now, so another can be chosen later. The button
+            // sheet's size always: something else may be at its address first.
+            if (!sheet && !sheetSize)
+                return false;
+            scale = sheetSize ? 4 : 2;
+            return true;
+        }
+        using namespace qt::prompt_art;
+        std::vector<Rgba> px(size_t(w) * h);
+        if (format == 18)
+            DecodeDxt1(lin.data(), int(w), int(h), px.data());
+        else
+            DecodeDxt5(lin.data(), int(w), int(h), px.data());
+        const Art art = WantedArt();
+        int drawn = 0;
+        qt_icons::Canvas out;
+        if (sheet && art != Art::Xbox)
+            out = qt_icons::Redraw(*sheet, px, int(scale),
+                                   art == Art::PlayStation ? qt_icons::Style::PlayStation : qt_icons::Style::Keyboard,
+                                   QtKey, drawn);
+        else
+            out = qt_icons::Enlarge(px, int(w), int(h), int(scale));
+        *rgba = std::move(out.px);
+        if (sheet)
+        {
+            static const char* kArt[] = { "Xbox", "PlayStation", "keyboard / mouse" };
+            qt::Log("Prompts: %s - %s art (%d of %zu icons redrawn)", sheet->name, kArt[int(art)], drawn,
+                    sheet->icons.size());
+        }
+        return true;
+    }
+#endif
+
     bool ReplaceTexture(uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian, uint32_t pitch,
                         const uint8_t* data, uint32_t& scale, std::vector<uint8_t>* rgba)
     {
+#if GAME_QT
+        return QtReplaceTexture(format, w, h, tiled, endian, pitch, data, scale, rgba);
+#endif
 #if GAME_JWSH || GAME_LP2
         static const bool s_off = std::getenv("QT_NO_HD_TEXTURES") != nullptr;
         if (s_off)
@@ -916,7 +998,7 @@ namespace qt::prompts
     }
 }
 
-#if GAME_LP2
+#if GAME_LP2 || GAME_QT
 namespace qt::renderer { void RecheckTextures(); }
 namespace qt::prompts
 {

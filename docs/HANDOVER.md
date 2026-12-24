@@ -41,12 +41,27 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 ## Not checked yet
 
-- `qt_camera.cpp` (field of view and native mouse aim) compiles but has not been played yet.
-- Cheats and the game's own button prompts have no Quantum Theory hooks yet.
+- The redrawn button prompts and the launcher's Add DLC compile, and the art was checked on the disc's textures, but
+  neither has been played yet. No DLC package has been tried.
+- The Controls screen's drawing of an Xbox controller (`padconfig_parts.gsr`) stays as it is for every prompt style.
+- Cheats have no Quantum Theory hooks yet.
+
+## The game's packs and button icons
+
+`media/pack/EU/header/<area>.pkmn` lists the files of each pack (`NMKP` blocks: 32 bytes a file, +4 offset, +8 size,
++12 name; the names are a tree). `media/pack/EU/pkmn/<pack>.pkmn` holds them at those offsets: 16 KB, piece count,
+full size, each piece's packed size, then the pieces (zlib). `.gsr` is one texture: format, width and height at
+0x1000, data at 0x2000.
+
+`qt_prompt_icons.h` knows the 14 textures with buttons in them by hash and draws PlayStation or keyboard ones at 2 or
+4 times the size (`ReplaceTexture` in `prompts.cpp`; log lines start "Prompts:"). Changing the option, the
+controller or a key applies at once.
 
 ## The camera
 
-Found with F7 (`camscan.cpp`: camera finder, then projection finder; resolve the exe offsets with the map).
+Played and confirmed on 24 Dec 2026 (field of view and native mouse aim).
+
+Found with F7 (needs QT_DEBUG_KEYS=1; `camscan.cpp`: camera finder, then projection finder; resolve the exe offsets with the map).
 The camera on screen is at [0x825A1344]: +2548 eye, +2560 look-at, +2608 vertical angle (radians), +2612 aspect,
 +2616 near, +2620 far, +4304 mode (10 and 11: scenes). `sub_8223EE30` builds view, projection and culling from it.
 The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / right against the body (left positive),

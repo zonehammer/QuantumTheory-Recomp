@@ -12,6 +12,7 @@
 #include "maintenance.h"
 #include "theme.h"
 #include "menu_ui.h"
+#include "stfs.h"
 #include <windows.h>
 #include <commdlg.h>
 #include <shlobj.h>
@@ -120,7 +121,7 @@ namespace
         kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
-        kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
+        kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kAddDlc, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
         kMenuOpenSaves = 500, kMenuBackup, kMenuImportZip, kMenuImportFolder, kMenuClearShaders, kMenuFreeSpace,
 
         kKeyFirst = 300,                       // one combo per keybinds action
@@ -889,6 +890,85 @@ namespace
         return qt::ui::PickFrom(s_window, list, qt::ui::BelowValue(Item(buttonId)), TPM_LEFTALIGN);
     }
 
+    // ---- DLC ----
+    // Downloadable content goes in game\hdd\content\544307DC\00000002, one folder
+    // per package (named as the package file), with its name for the game's
+    // menus beside it (<folder>.name, UTF-16). The game lists that folder when it
+    // starts. Packages (LIVE / PIRS / CON files) are unpacked there (stfs.h).
+    fs::path DlcFolder() { return s_hddDir / L"content" / L"544307DC" / L"00000002"; }
+
+    void AddDlc()
+    {
+        std::vector<wchar_t> buffer(32768, L'\0');
+        OPENFILENAMEW ofn{ sizeof(ofn) };
+        ofn.hwndOwner = s_window;
+        ofn.lpstrFilter = L"Xbox 360 DLC packages (all files)\0*.*\0";
+        ofn.lpstrFile = buffer.data();
+        ofn.nMaxFile = DWORD(buffer.size());
+        ofn.lpstrTitle = L"Your Quantum Theory DLC packages (from your Xbox 360's Content folder)";
+        ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER;
+        if (!GetOpenFileNameW(&ofn))
+            return;
+        // One file: its full path. Several: the folder, then each name.
+        std::vector<fs::path> files;
+        fs::path first = buffer.data();
+        for (const wchar_t* p = buffer.data() + wcslen(buffer.data()) + 1; *p; p += wcslen(p) + 1)
+            files.push_back(first / p);
+        if (files.empty())
+            files.push_back(first);
+
+        SetCursor(LoadCursorW(nullptr, IDC_WAIT));
+        std::wstring added, problems;
+        std::error_code ec;
+        for (const fs::path& file : files)
+        {
+            qt::stfs::Reader package(file);
+            std::wstring name = file.filename().wstring();
+            std::string why;
+            if (!package.Ok())
+                why = package.Info().error;
+            else if (package.Info().titleId != 0x544307DC)
+            {
+                char text[96];
+                std::snprintf(text, sizeof text, "it's for another game (title ID %08X)", package.Info().titleId);
+                why = text;
+            }
+            else if (package.Info().contentType == 0x000B0000)
+                why = "it's a title update, which the recomp can't use (it's built from the disc's version)";
+            else if (package.Info().contentType != 0x00000002)
+            {
+                char text[96];
+                std::snprintf(text, sizeof text, "it isn't DLC (content type %08X)", package.Info().contentType);
+                why = text;
+            }
+            if (why.empty())
+            {
+                fs::path to = DlcFolder() / file.filename();
+                fs::remove_all(to, ec);
+                if (package.ExtractTo(to))
+                {
+                    std::u16string shown = package.Info().displayName;
+                    std::ofstream nameFile(DlcFolder() / (file.filename().wstring() + L".name"), std::ios::binary);
+                    for (char16_t c : shown)
+                        nameFile.put(char(c & 0xFF)).put(char(c >> 8));
+                    std::wstring title(shown.begin(), shown.end());
+                    added += L"  \u2022 " + (title.empty() ? name : title) + L"\n";
+                    continue;
+                }
+                why = package.Info().error;
+                fs::remove_all(to, ec);
+            }
+            problems += L"  \u2022 " + name + L": " + std::wstring(why.begin(), why.end()) + L"\n";
+        }
+        SetCursor(LoadCursorW(nullptr, IDC_ARROW));
+        std::wstring text;
+        if (!added.empty())
+            text += L"Added:\n" + added + L"\nStart the game (or restart it) to use it.";
+        if (!problems.empty())
+            text += std::wstring(text.empty() ? L"" : L"\n\n") + L"Not added:\n" + problems;
+        MessageBoxW(s_window, text.c_str(), L"Quantum Theory Launcher - DLC", added.empty() ? MB_ICONWARNING : MB_ICONINFORMATION);
+    }
+
     void OpenSaves()
     {
         std::error_code ec;
@@ -1432,7 +1512,7 @@ namespace
               L"Missions and movies. Both are on your disc. The game's own setting is Audio Language, in its options.");
 #endif
         Combo(kPrompts, L"Button prompts", { L"Automatic", L"Xbox", L"PlayStation", L"Keyboard / mouse" }, clampIni("button_prompts", 0, 0, 3),
-              L"The buttons the F1 menu shows. The game's own prompts are always Xbox for now.");
+              L"The buttons shown in the game, its tutorials and the F1 menu. Automatic follows what you play with.");
         Check(kShowFps, L"FPS counter", ini.Get("show_fps", 0) != 0, L"Shows the frame rate while you play.");
         Check(kSkipIntro, L"Skip intro movies", ini.Get("skip_intro", 1) != 0, L"Straight to the title screen at startup (no logo and legal movies).");
         Check(kPopups, L"Achievement pop-ups", ini.Get("achievement_popups", 1) != 0, L"Shows a pop-up when you unlock an achievement.");
@@ -1440,6 +1520,7 @@ namespace
               L"Each start copies the saves and achievements to game\\hdd\\save-backups; the last 10 are kept.");
         Button(kSaves, L"Saves", L"Manage", L"Open the saves folder, back your saves up, or import them from a backup, Xenia or another PC.");
         Button(kClearShaders, L"Clean up", L"Choose", L"Free up disk space, or clear the shader cache.");
+        Button(kAddDlc, L"DLC", L"Add", L"Installs your own downloadable content, from the package files on your Xbox 360's drive.");
 
         AddSection(L"Display", L"Window, resolution, field of view and V-Sync.");
         FillMonitors(AddRow(Kind::List, kMonitor, L"Monitor", L"The screen the game opens on."), ini.GetString("monitor", ""));
@@ -1640,6 +1721,7 @@ namespace
                 case kMenuClearShaders: ClearShaders(); break;
                 }
                 return 0;
+            case kAddDlc: AddDlc(); return 0;
             case kKeyboard: OpenKeys(); return 0;
             case kCheckUpdates: CheckForUpdates(); return 0;
             case kReportBug: ReportBug(); return 0;

@@ -787,7 +787,7 @@ namespace qt
             // F7: camera finder (camscan.txt) for direct mouse aim.
             static bool f7 = false;
             bool f7Now = (GetAsyncKeyState(VK_F7) & 0x8000) != 0;
-            if ((s_debugKeys || GAME_QT) && f7Now && !f7)   // (QT: on for everyone until mouse aim and FOV are in)
+            if (s_debugKeys && f7Now && !f7)
             {
                 if (GetAsyncKeyState(VK_CONTROL) & 0x8000)
                     camscan::StartProjScan();

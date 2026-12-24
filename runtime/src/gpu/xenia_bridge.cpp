@@ -1941,9 +1941,7 @@ namespace
                 static const char* kNames[] = { "Automatic", "Xbox", "PlayStation", "Keyboard / mouse" };
                 int pick = qt::options::ButtonPrompts();
                 if (RowCombo("Button prompts", &pick, kNames, 4,
-#if GAME_QT
-                             "The buttons this menu shows. The game's own prompts are always Xbox for now."))
-#elif GAME_FR || GAME_LP2
+#if GAME_FR || GAME_LP2 || GAME_QT
                              "Automatic: keyboard and mouse keys with no controller connected, PlayStation symbols "
                              "with a PlayStation controller, Xbox otherwise. Changes straight away."))
 #else
@@ -3221,7 +3219,7 @@ namespace qt::renderer
             qt::renderer_host::WorldTextureSeen(phys, data, format, w, h, tiled, endian, pitch, mipPhys, mipData,
                                                  mipSize, baseSize);
         };
-        if (GAME_JWSH || GAME_LP2)
+        if (GAME_JWSH || GAME_LP2 || GAME_QT)
             xe::gpu::qt_texture_replace = [](uint32_t format, uint32_t w, uint32_t h, bool tiled, uint32_t endian,
                                                uint32_t pitch, const uint8_t* data, uint32_t& scale,
                                                std::vector<uint8_t>* rgba) {
