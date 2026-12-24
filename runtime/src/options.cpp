@@ -1,6 +1,5 @@
 #include "game.h"
 #include "options.h"
-#include "factions.h"
 #include "photo.h"
 #include "keybinds.h"
 #include "gpu_info.h"
@@ -350,8 +349,6 @@ namespace qt::options
 #if GAME_DWG3
         std::fprintf(f, "# split_screen: 1 = a second controller is player 2 (press Start on it in the mission menu), 0 = every controller is player 1\n");
         std::fprintf(f, "split_screen = %d\n", s_splitScreen.load());
-        std::fprintf(f, "# menu_colours: the launcher's and the F1 menu's: 0 = Quantum Theory\n");
-        std::fprintf(f, "menu_colours = %d\n", factions::Current());
         std::fprintf(f, "# voices: 0 = as set in the game (Options, Audio Language), 1 = English, 2 = Japanese\n");
         std::fprintf(f, "voices = %d\n", s_voices.load());
         std::fprintf(f, "# hd_map: 1 = the mission map and its icons redrawn in high resolution, 0 = as the game has them\n");
@@ -604,7 +601,6 @@ namespace qt::options
                 else if (!std::strcmp(key, "infinite_boost_p2")) s_boost2 = value != 0;
                 else if (!std::strcmp(key, "infinite_sp_p2")) s_infiniteSp2 = value != 0;
                 else if (!std::strcmp(key, "split_screen")) s_splitScreen = value != 0;
-                else if (!std::strcmp(key, "menu_colours")) factions::Set(value);
                 else if (!std::strcmp(key, "voices")) s_voices = Clamp(value, 0, 2);
                 else if (!std::strcmp(key, "hd_map")) s_hdMap = value != 0;
                 else if (!std::strcmp(key, "save_backups")) s_autoBackup = value != 0;
@@ -841,8 +837,6 @@ namespace qt::options
     void SetPlayerCheat(int player, int cheat, bool v) { CheatOf(player, cheat) = v; Save(); }
     bool SplitScreen() { return s_splitScreen.load(std::memory_order_relaxed) != 0; }
     void SetSplitScreen(bool v) { s_splitScreen = v; Save(); }
-    int MenuColours() { return factions::Current(); }
-    void SetMenuColours(int v) { factions::Set(v); Save(); }
     int Voices() { return s_voices.load(std::memory_order_relaxed); }
     void SetVoices(int v) { s_voices = Clamp(v, 0, 2); Save(); }
     bool HdMap() { return s_hdMap.load(std::memory_order_relaxed) != 0; }

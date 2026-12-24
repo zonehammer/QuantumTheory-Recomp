@@ -593,6 +593,22 @@ namespace
                     SetIntroMoviePlaying(false);
             }
 #endif
+#if GAME_QT
+            // The logos at startup are one movie (S_0000, or S_0000_E / _U by region).
+            static const auto s_begun = std::chrono::steady_clock::now();
+            if (ext == ".wmv" && std::chrono::steady_clock::now() - s_begun < std::chrono::seconds(15))
+            {
+                std::string file = r.host.filename().string();
+                for (auto& c : file)
+                    c = char(std::tolower((unsigned char)c));
+                if (file.rfind("s_0000", 0) == 0)
+                {
+                    f->intro = true;
+                    IntroMovie(true);
+                    Log("Startup movie: %s", options::SkipIntro() ? "pressing A to skip it (skip_intro)" : "skip_intro is off");
+                }
+            }
+#endif
             // The logo and legal movies at startup: skip_intro presses A
             // through them (a missing movie is a "dirty disc" to the game).
             if (ext == ".bik")

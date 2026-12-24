@@ -9,8 +9,11 @@
 
 ## Status
 
-**Early work: it doesn't run the game yet.** The disc is read, the game's program is unpacked and the
-recompiler is set up. The first build and first boot come next.
+**Early work.** It starts, plays its movies and music, and reaches the menus and the game itself at a
+steady 30 FPS, at up to 4K, and it saves. Only the first minutes have been played so far.
+
+Not there yet: a field of view option, PlayStation button prompts in the game itself, and tested frame
+rates above 30.
 
 ## Building by hand
 

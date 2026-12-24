@@ -139,8 +139,6 @@ namespace qt::options
     void SetPlayerCheat(int player, int cheat, bool v);
     bool SplitScreen();        // a second controller is player 2 (input.cpp SplitPads)
     void SetSplitScreen(bool v);
-    int MenuColours();         // the F1 menu's and the launcher's colours (factions.h)
-    void SetMenuColours(int v);
     int Voices();              // Quantum Theory: 0 = the game's own Audio Language option, 1 = English, 2 = Japanese (qt_voices.cpp)
     void SetVoices(int v);
     bool HdMap();              // Quantum Theory: the mission map and its icons redrawn (qt_hdmap.cpp)

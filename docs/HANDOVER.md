@@ -12,9 +12,10 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 - [x] Phase 1: project set up. No CI run yet (nothing is pushed until the user says so; all builds on their PC).
 - [x] Phase 2: disc extracted and checked, `default.xex` unpacked and checked against its page hashes.
-- [ ] Phase 3: first recompile on 24 Dec 2026 ran to the end: 85 files, one unknown instruction (lhbrx, now in the
-  patch), 21 functions cut short (now in the config). Recompile again to confirm.
-- [ ] The runtime and the generated code haven't been compiled yet.
+- [x] Phase 3: recompiled with no unknown instructions; 21 function sizes are in the config.
+- [x] Phase 4: builds, boots, plays its movies and music, reaches the menus and the game, saves (24 Dec 2026).
+- [ ] Phase 5: graphics, sound and controls played through. Only the first minutes have been played.
+- [ ] Phase 6: polish. The launcher and F1 menu have their own look (below); the user hasn't approved it yet.
 
 ## The disc
 
@@ -40,11 +41,25 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 ## Not checked yet
 
-- How the game times itself. 30 FPS is assumed, from the template's default, not measured.
-- Field of view, frame rates above 30, mouse look, cheats and button prompts have no Quantum Theory hooks yet.
-- The launcher and F1 menu are the Gundam 3 layout in other colours: the game's own style is still to do.
+- How the game times itself. It holds 30 FPS on a 60 Hz vblank; above 30 it may run too fast (untested).
+- Field of view, direct mouse look, cheats and the game's own button prompts have no Quantum Theory hooks yet.
+  The launcher hides the field of view slider until there is one. F7 in the game runs the camera finder
+  (`camscan.cpp`), the first step for mouse look and field of view.
+
+## The title screen's message box
+
+After Start, with no save, the game shows a console message box ("There is no save data...") and asks again for
+as long as the answer is "Select storage device". `XamShowMessageBoxUI` therefore shows a real box (`textentry.h`,
+drawn by `DrawMessageBox` in `xenia_bridge.cpp`) and waits for the player.
+
+## The menus' look
+
+Near-black, steel and ember red, from the user's artwork: carved small capitals (Palatino Linotype), the ring and
+star of the banners, thorns at the panels' corners. The launcher (`launcher/menu_ui.h`) and the F1 menu
+(`xenia_bridge.cpp`) have the same shapes under the same names (`Emblem`, `Ember`, `Thorn`, `Plate`, `Carved`).
+It was made before any picture of the game's own menus was at hand.
 
 ## Pictures
 
 `launcher/game.ico`, `launcher/launcher_banner.png` and `docs/banner.jpg` are the user's own
-pictures (icon 03, artwork 03, artwork 04, artwork 03).
+pictures (icon 03, artwork 03, artwork 03).

@@ -117,7 +117,7 @@ namespace
         kFps = 100, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kAntialiasing,
         kMouseAim, kMouseNative, kSensitivity, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kMenuColours, kSplitScreen, kDeadLeft, kDeadRight,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
         kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
@@ -492,7 +492,7 @@ namespace
         HBITMAP art = nullptr;
         for (const char* name : { "launcher_banner.png", "launcher_banner.jpg", "launcher_banner.jpeg" })
             if (!art && fs::exists(s_dir / name))
-                art = DecodeBanner(ReadAll(s_dir / name), qt::ui::K(qt::ui::kArtW), qt::ui::K(qt::ui::kHeadH));
+                art = DecodeBanner(ReadAll(s_dir / name), qt::ui::K(qt::ui::kArtW), qt::ui::K(qt::ui::kArtH));
         qt::ui::PaintPage(art, std::wstring(QT_VERSION, QT_VERSION + std::strlen(QT_VERSION)));
         if (art)
             DeleteObject(art);
@@ -542,7 +542,9 @@ namespace
         s_ini.Set("screen_filter", kFilterIds[std::clamp(Selected(kScreenFilter), 0, int(std::size(kFilterIds)) - 1)]);
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
 #endif
+#if !GAME_QT
         s_ini.Set("field_of_view", Pos(kFov));
+#endif
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
 #if GAME_LP2
@@ -561,7 +563,6 @@ namespace
 #if GAME_DWG3
         s_ini.Set("hd_map", Checked(kHdMap));
         s_ini.Set("split_screen", Checked(kSplitScreen));
-        s_ini.Set("menu_colours", std::max(Selected(kMenuColours), 0));
         s_ini.Set("voices", std::min(std::max(Selected(kVoices), 0), 2));
 #endif
         s_ini.Set("save_backups", Checked(kSaveBackups));
@@ -1432,15 +1433,8 @@ namespace
         Combo(kVoices, L"Voices", { L"As set in the game", L"English", L"Japanese" }, clampIni("voices", 0, 0, 2),
               L"Missions and movies. Both are on your disc. The game's own setting is Audio Language, in its options.");
 #endif
-        if constexpr (qt::factions::kCount > 1)
-        {
-            HWND c = Combo(kMenuColours, L"Menu colours", {}, 0, L"The colours of this launcher and the F1 menu.");
-            for (const auto& look : qt::factions::kLooks)
-                SendMessageW(c, CB_ADDSTRING, 0, LPARAM(std::wstring(look.name, look.name + std::strlen(look.name)).c_str()));
-            SendMessageW(c, CB_SETCURSEL, WPARAM(qt::factions::Current()), 0);
-        }
         Combo(kPrompts, L"Button prompts", { L"Automatic", L"Xbox", L"PlayStation", L"Keyboard / mouse" }, clampIni("button_prompts", 0, 0, 3),
-              L"Automatic: keyboard and mouse with no controller connected, PlayStation symbols with a PlayStation controller, Xbox otherwise.");
+              L"The buttons the F1 menu shows. The game's own prompts are always Xbox for now.");
         Check(kShowFps, L"FPS counter", ini.Get("show_fps", 0) != 0, L"Shows the frame rate while you play.");
         Check(kSkipIntro, L"Skip intro movies", ini.Get("skip_intro", 1) != 0, L"Straight to the title screen at startup (no logo and legal movies).");
         Check(kPopups, L"Achievement pop-ups", ini.Get("achievement_popups", 1) != 0, L"Shows a pop-up when you unlock an achievement.");
@@ -1454,9 +1448,11 @@ namespace
         Check(kFullscreen, L"Fullscreen", ini.Get("fullscreen", 0) != 0, L"Fills the screen. F11 does the same in the game.");
         Combo(kResolution, L"Resolution", { L"720p (original)", L"1440p", L"2160p (4K)" }, clampIni("resolution_scale", 1, 1, 3) - 1,
               L"The game renders at this resolution.");
+#if !GAME_QT   // nothing in this game follows it yet
         // As options.h (kGameCameraFov, kMinCameraFov, kMaxCameraFov).
         Slider(kFov, L"Field of view", 50, 110, clampIni("field_of_view", 59, 50, 110), L"\u00B0",
                L"Horizontal, in degrees at 16:9 (wider screens see more at the sides). 59 is the game's own.");
+#endif
 #if GAME_DWG3
         Check(kHdMap, L"HD map", ini.Get("hd_map", 1) != 0, L"The mission map and its icons redrawn in high resolution.");
 #endif
@@ -1491,7 +1487,7 @@ namespace
 #else
         HWND fpsCombo = Combo(kFps, L"Frame rate",
                               { L"30 (original)", L"40 (handheld)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0,
-                              L"30 is the game's own. Higher rates haven't been tested yet: the game may run too fast.");
+                              L"30 is the game's own. Higher rates are being tested: the game may run too fast.");
 #endif
         if (fpsIndex < 0)
         {
@@ -1643,12 +1639,6 @@ namespace
                 case kMenuClearShaders: ClearShaders(); break;
                 }
                 return 0;
-            case kMenuColours:   // at once: the page and everything on it is painted again
-                qt::factions::Set(Selected(kMenuColours));
-                PaintBackground();
-                ShowSection(s_section);
-                qt::theme::DarkTitleBar(s_window);
-                return 0;
             case kKeyboard: OpenKeys(); return 0;
             case kCheckUpdates: CheckForUpdates(); return 0;
             case kReportBug: ReportBug(); return 0;
@@ -1723,7 +1713,6 @@ int WINAPI wWinMain(HINSTANCE instance, HINSTANCE, PWSTR, int show)
                              L"); change them here any time.";
     }
     s_ini.Load(s_iniPath);
-    qt::factions::Set(s_ini.Get("menu_colours", 0));
 
     // The smaller windows need up to 640 x 490 at 100%.
     const qt::theme::Screen screen = qt::theme::FitScreen(640, 490);

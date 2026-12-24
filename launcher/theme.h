@@ -1,15 +1,12 @@
-// The look of Setup and the launcher's smaller windows: the charcoal, teal and
-// cut-corner buttons of the F1 menu (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle);
-// orange for the main button. Names below still say "lava" for the accent colour
-// (kept from the Fracture launcher this comes from).
+// The look of Setup and the launcher's smaller windows: the near-black, steel and ember
+// red of the F1 menu (runtime/src/gpu/xenia_bridge.cpp, ApplyStyle). Names below still say
+// "lava" for the accent colour (kept from the Fracture launcher this comes from).
 //
 // Plain Win32: dark title bar (DWM), colours for statics / combo lists through
 // WM_CTLCOLOR*, buttons, checkboxes and sliders drawn here through NM_CUSTOMDRAW,
 // combo boxes in Windows' own dark style. The launcher's main window is drawn by
 // menu_ui.h. Nothing here comes from the game.
 #pragma once
-
-#include "../runtime/src/factions.h"
 
 #include <windows.h>
 #include <commctrl.h>
@@ -26,25 +23,21 @@
 
 namespace qt::theme
 {
-    constexpr COLORREF kBg = RGB(12, 22, 54);           // the menus' navy
-    constexpr COLORREF kPanel = RGB(24, 40, 84);       // a section's panel
-    constexpr COLORREF kEdge = RGB(96, 130, 200);     // borders, slider track
-    constexpr COLORREF kHover = RGB(96, 30, 48);
-    constexpr COLORREF kText = RGB(244, 246, 248);
-    constexpr COLORREF kDim = RGB(168, 186, 220);
+    constexpr COLORREF kBg = RGB(14, 15, 18);   // the menus' near-black
+    constexpr COLORREF kPanel = RGB(27, 28, 33);   // a section's panel
+    constexpr COLORREF kEdge = RGB(88, 92, 100);   // borders, slider track: steel
+    constexpr COLORREF kHover = RGB(72, 18, 15);
+    constexpr COLORREF kText = RGB(228, 226, 220);   // bone white
+    constexpr COLORREF kDim = RGB(158, 162, 170);
     constexpr COLORREF kDisabled = RGB(104, 110, 112);
-    constexpr COLORREF kLava = RGB(228, 38, 76);       // the game's menu red (the accent)
-    constexpr COLORREF kLavaHot = RGB(255, 112, 140);  // lit red, highlights
-    constexpr COLORREF kLavaDeep = RGB(110, 10, 34);    // dark red
+    constexpr COLORREF kLava = RGB(206, 34, 26);   // ember red (the accent)
+    constexpr COLORREF kLavaHot = RGB(255, 122, 82);   // lit embers, highlights
+    constexpr COLORREF kLavaDeep = RGB(92, 12, 10);   // dying embers
     constexpr COLORREF kOnLava = RGB(255, 255, 255);   // text and ticks on the accent colour
     constexpr COLORREF kOnPrimary = RGB(255, 255, 255);  // text on the red Play button
 
-    // The colour as the chosen look has it (runtime/src/factions.h): for every colour that is drawn.
-    inline COLORREF Look(COLORREF c) { return factions::Map(uint32_t(c)); }
-
     inline HBRUSH Brush(COLORREF c)
     {
-        c = Look(c);
         static std::vector<std::pair<COLORREF, HBRUSH>> cache;
         for (auto& [colour, brush] : cache)
             if (colour == c)
@@ -119,7 +112,7 @@ namespace qt::theme
             RECT r = s.rect;
             FillRect(dc, &r, Brush(kPanel));
             // Border, and a lava line along the top that fades out to the right.
-            HPEN edge = CreatePen(PS_SOLID, 1, Look(kEdge));
+            HPEN edge = CreatePen(PS_SOLID, 1, kEdge);
             HGDIOBJ oldPen = SelectObject(dc, edge);
             HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
             Rectangle(dc, r.left, r.top, r.right, r.bottom);
@@ -130,14 +123,14 @@ namespace qt::theme
             for (int x = 0; x < width; x++)
             {
                 double t = double(x) / std::max(1, width - 1);
-                SetPixelV(dc, r.left + x, r.top, Look(Mix(kLava, kEdge, t * 1.4)));
-                SetPixelV(dc, r.left + x, r.top + 1, Look(Mix(Mix(kLava, kPanel, 0.55), kPanel, t * 1.4)));
+                SetPixelV(dc, r.left + x, r.top, Mix(kLava, kEdge, t * 1.4));
+                SetPixelV(dc, r.left + x, r.top + 1, Mix(Mix(kLava, kPanel, 0.55), kPanel, t * 1.4));
             }
             // Heading: small capitals in orange.
             std::wstring upper = s.title;
             for (auto& c : upper)
                 c = wchar_t(towupper(c));
-            SetTextColor(dc, Look(kLava));
+            SetTextColor(dc, kLava);
             RECT t{ r.left + S(10), r.top + S(5), r.right - S(8), r.top + S(22) };
             DrawTextW(dc, upper.c_str(), -1, &t, DT_LEFT | DT_SINGLELINE | DT_NOPREFIX);
         }
@@ -192,7 +185,7 @@ namespace qt::theme
         BOOL dark = TRUE;
         set(hwnd, 20, &dark, sizeof(dark));   // DWMWA_USE_IMMERSIVE_DARK_MODE (Windows 10 20H1+)
         set(hwnd, 19, &dark, sizeof(dark));   // the same before 20H1
-        COLORREF caption = Look(kBg), border = Look(kLava), text = kText;
+        COLORREF caption = kBg, border = kLava, text = kText;
         set(hwnd, 35, &caption, sizeof(caption));   // Windows 11: caption colour
         set(hwnd, 34, &border, sizeof(border));     // border colour
         set(hwnd, 36, &text, sizeof(text));         // caption text
@@ -219,8 +212,8 @@ namespace qt::theme
         else if (!_wcsicmp(cls, WC_LISTVIEWW))
         {
             SetTheme(control, L"DarkMode_Explorer", nullptr);
-            ListView_SetBkColor(control, Look(kPanel));
-            ListView_SetTextBkColor(control, Look(kPanel));
+            ListView_SetBkColor(control, kPanel);
+            ListView_SetTextBkColor(control, kPanel);
             ListView_SetTextColor(control, kText);
             if (HWND header = ListView_GetHeader(control))
                 SetTheme(header, L"DarkMode_ItemsView", nullptr);
@@ -228,8 +221,8 @@ namespace qt::theme
         else if (!_wcsicmp(cls, PROGRESS_CLASSW))
         {
             SetTheme(control, L"", L"");   // the classic bar takes our colours
-            SendMessageW(control, PBM_SETBARCOLOR, 0, LPARAM(Look(kLava)));
-            SendMessageW(control, PBM_SETBKCOLOR, 0, LPARAM(Look(kPanel)));
+            SendMessageW(control, PBM_SETBARCOLOR, 0, LPARAM(kLava));
+            SendMessageW(control, PBM_SETBKCOLOR, 0, LPARAM(kPanel));
         }
         else if (!_wcsicmp(cls, L"Edit") || !_wcsicmp(cls, L"ScrollBar"))
             SetTheme(control, L"DarkMode_Explorer", nullptr);
@@ -247,8 +240,8 @@ namespace qt::theme
                         : GetPropW(control, L"frAccent") ? kLava
                         : GetPropW(control, L"frDim")    ? kDim
                                                          : kText;
-        SetTextColor(dc, Look(text));
-        SetBkColor(dc, Look(back));
+        SetTextColor(dc, text);
+        SetBkColor(dc, back);
         SetBkMode(dc, OPAQUE);
         out = LRESULT(Brush(back));
         return true;
@@ -296,11 +289,11 @@ namespace qt::theme
         FillRect(dc, &r, Brush(BackOf(button)));
         // Flat, with a cut corner, as in the F1 menu.
         {
-            const COLORREF back = BackOf(button), line = disabled ? kEdge : primary ? RGB(196, 18, 58) : kLava;
+            const COLORREF back = BackOf(button), line = disabled ? kEdge : primary ? kLavaDeep : kLava;
             const double fill = disabled ? 0.10 : down ? 0.75 : primary ? (hot || focus ? 0.9 : 0.6) : hot || focus ? 0.5 : 0.14;
             const int cut = std::max(4, int(r.bottom - r.top) / 4), x = r.right - 1, y = r.bottom - 1;
             const POINT p[5] = { { r.left, r.top }, { x - cut, r.top }, { x, r.top + cut }, { x, y }, { r.left, y } };
-            HPEN pen = CreatePen(PS_SOLID, 1, Look(Mix(back, line, hot || focus ? 1.0 : 0.6)));
+            HPEN pen = CreatePen(PS_SOLID, 1, Mix(back, line, hot || focus ? 1.0 : 0.6));
             HGDIOBJ oldPen = SelectObject(dc, pen), oldBrush = SelectObject(dc, Brush(Mix(back, line, fill)));
             Polygon(dc, p, 5);
             SelectObject(dc, oldPen);
@@ -334,7 +327,7 @@ namespace qt::theme
         RECT b{ r.left + 1, r.top + (h - box) / 2, r.left + 1 + box, r.top + (h - box) / 2 + box };
         if (radio)
         {
-            HPEN ring = CreatePen(PS_SOLID, 1, Look(disabled ? kEdge : (hot || focus || checked) ? kLava : kEdge));
+            HPEN ring = CreatePen(PS_SOLID, 1, disabled ? kEdge : (hot || focus || checked) ? kLava : kEdge);
             HGDIOBJ oldPen = SelectObject(dc, ring), oldBrush = SelectObject(dc, Brush(RGB(18, 20, 21)));
             Ellipse(dc, b.left, b.top, b.right, b.bottom);
             if (checked)
@@ -407,7 +400,7 @@ namespace qt::theme
             int cx = (t.left + t.right) / 2, cy = (t.top + t.bottom) / 2;
             RECT k{ cx - size / 2, cy - size / 2, cx - size / 2 + size, cy - size / 2 + size };
             HBRUSH fill = Brush(disabled ? kEdge : hot ? kLavaHot : kLava);
-            HPEN pen = CreatePen(PS_SOLID, 1, Look(disabled ? kEdge : RGB(255, 200, 212)));
+            HPEN pen = CreatePen(PS_SOLID, 1, disabled ? kEdge : RGB(255, 214, 200));
             HGDIOBJ oldBrush = SelectObject(dc, fill), oldPen = SelectObject(dc, pen);
             Ellipse(dc, k.left, k.top, k.right, k.bottom);
             SelectObject(dc, oldBrush);

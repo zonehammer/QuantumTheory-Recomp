@@ -1,6 +1,7 @@
-// The launcher's window, drawn like the F1 menu in the game (xenia_bridge.cpp,
-// DrawSettings): the heading over a black band, the sections in a ring, a lit node
-// that joins the ring to the options, a grey hint bar and the buttons under it.
+// The launcher's window, in the same style as the F1 menu in the game (xenia_bridge.cpp,
+// DrawSettings): Quantum Theory's black tower, worn steel and ember red. The project's
+// picture fills the page; over it the ring and star of the game's banners with the open
+// section's name, the sections down the left and the options in a black thorned panel.
 // Positions are in units of a 1920 x 1080 page; K() scales them to the window.
 //
 // Every option is one child control of the class below, so Tab, the arrow keys and
@@ -31,33 +32,10 @@ namespace qt::ui
     enum class Kind { Tab, List, Check, Slider, Button, Foot, Play, Help, Note };
 
     constexpr wchar_t kClass[] = L"QTRow";
-    // The game's menus (as the F1 menu): brushed silver, dark slanted bands, the red of the chosen item.
-    // kTeal / kTealLit are the accent: the game's red.
-    constexpr COLORREF kTeal = RGB(228, 38, 76), kTealLit = RGB(255, 112, 140), kWhite = RGB(244, 246, 248), kGrey = RGB(186, 190, 196),
-                       kBlack = RGB(26, 28, 32), kOrange = RGB(228, 38, 76), kOff = RGB(120, 126, 134), kInk = RGB(36, 38, 44),
-                       kSilverHi = RGB(240, 244, 250), kSilverLo = RGB(172, 184, 204), kPanel = RGB(10, 17, 38), kPanelHi = RGB(26, 44, 88);
-    // The template's colours; factions.h turns them into this game's.
-    constexpr COLORREF kBlue = RGB(36, 92, 200), kBlueDeep = RGB(10, 24, 66), kNavy = RGB(12, 22, 54), kGold = RGB(255, 208, 64),
-                       kGreen = RGB(70, 226, 132), kRed = RGB(228, 38, 76);
-    // Each section has a colour of its own (as the F1 menu's).
-    inline COLORREF Accent(const std::wstring& section)
-    {
-        static const std::pair<const wchar_t*, COLORREF> kColours[] = {
-            { L"General", RGB(58, 134, 255) }, { L"Display", RGB(28, 200, 220) }, { L"Graphics", RGB(170, 100, 255) },
-            { L"Performance", RGB(255, 150, 36) }, { L"Controls", RGB(62, 210, 116) }, { L"Cheats", RGB(255, 74, 110) },
-            { L"Help", RGB(255, 208, 64) },
-        };
-        for (auto& [name, colour] : kColours)
-            if (section == name)
-                return colour;
-        return RGB(58, 134, 255);
-    }
-    inline COLORREF s_accent = RGB(58, 134, 255);   // the open section's
-    inline COLORREF Blend2(COLORREF a, COLORREF b, float t)
-    {
-        auto m = [&](int x, int y) { return int(x + (y - x) * t); };
-        return RGB(m(GetRValue(a), GetRValue(b)), m(GetGValue(a), GetGValue(b)), m(GetBValue(a), GetBValue(b)));
-    }
+    // The colours of the game's world, as the F1 menu's: near-black, steel, bone white and ember red.
+    constexpr COLORREF kBlack = RGB(9, 9, 11), kCoal = RGB(24, 25, 29), kSteel = RGB(158, 162, 170), kSteelDim = RGB(88, 92, 100),
+                       kBone = RGB(228, 226, 220), kAsh = RGB(142, 143, 148), kOff = RGB(98, 100, 106), kWhite = RGB(255, 255, 255),
+                       kEmber = RGB(206, 34, 26), kEmberHi = RGB(255, 122, 82), kEmberDeep = RGB(92, 12, 10);
     constexpr float kPi = 3.14159265f;
 
     inline float s_k = 0.5625f;   // pixels per unit of the 1920 x 1080 layout
@@ -65,7 +43,6 @@ namespace qt::ui
 
     inline Gdiplus::Color C(COLORREF c, float a = 1)
     {
-        c = theme::Look(c);
         return Gdiplus::Color(BYTE(std::clamp(a, 0.0f, 1.0f) * 255), GetRValue(c), GetGValue(c), GetBValue(c));
     }
 
@@ -155,37 +132,21 @@ namespace qt::ui
             else
                 g->DrawArc(&pen, x - r, y - r, r * 2, r * 2, from * 180, (to - from) * 180);
         }
-        void Node(float x, float y, float r, bool lit)
+        // The arrow at either side of a value.
+        void Chevron(float x, float y, float s, int dir, COLORREF c, float a = 1)
         {
-            for (int i = 3; lit && i > 0; i--)
-                Disc(x, y, r * (1 + i * 0.45f), RGB(255, 255, 255), 0.12f);
-            Disc(x, y, r, kSilverHi);
-            Disc(x, y, r * 0.5f, lit ? kTeal : RGB(58, 62, 70));
-            Arc(x, y, r, std::max(1.0f, r * 0.2f), kInk);
-        }
-        // The game's double arrow at either side of a value.
-        void Chevrons(float x, float y, float s, int dir, COLORREF c, float a = 1)
-        {
-            Gdiplus::Pen pen(C(c, a), std::max(1.2f, s * 0.26f));
-            for (int i = 0; i < 2; i++)
-            {
-                const float at = x + (i - 0.5f) * s * 0.8f;
-                const Gdiplus::PointF p[3] = { { at - dir * s * 0.35f, y - s * 0.75f }, { at + dir * s * 0.35f, y }, { at - dir * s * 0.35f, y + s * 0.75f } };
-                g->DrawLines(&pen, p, 3);
-            }
-        }
-        // A flat button with a cut corner.
-        void Cut(float x, float y, float w_, float h_, float cut, COLORREF line, float fill, float edge)
-        {
-            const Gdiplus::PointF p[5] = { { x, y }, { x + w_ - cut, y }, { x + w_, y + cut }, { x + w_, y + h_ }, { x, y + h_ } };
-            Gdiplus::SolidBrush brush(C(line, fill));
-            Gdiplus::Pen pen(C(line, edge), std::max(1.0f, 2 * s_k));
-            g->FillPolygon(&brush, p, 5);
-            g->DrawPolygon(&pen, p, 5);
+            Gdiplus::Pen pen(C(c, a), std::max(1.2f, s * 0.2f));
+            const Gdiplus::PointF p[3] = { { x - dir * s * 0.35f, y - s * 0.8f }, { x + dir * s * 0.35f, y }, { x - dir * s * 0.35f, y + s * 0.8f } };
+            g->DrawLines(&pen, p, 3);
         }
         void Fill(const Gdiplus::PointF* p, int n, COLORREF top, COLORREF bottom, float y0, float y1, float a = 1)
         {
             Gdiplus::LinearGradientBrush brush(Gdiplus::PointF(0, y0 - 0.5f), Gdiplus::PointF(0, y1 + 0.5f), C(top, a), C(bottom, a));
+            g->FillPolygon(&brush, p, n);
+        }
+        void Fill(const Gdiplus::PointF* p, int n, COLORREF c, float a = 1)
+        {
+            Gdiplus::SolidBrush brush(C(c, a));
             g->FillPolygon(&brush, p, n);
         }
         void Outline(const Gdiplus::PointF* p, int n, COLORREF c, float width, float a = 1)
@@ -193,117 +154,84 @@ namespace qt::ui
             Gdiplus::Pen pen(C(c, a), width);
             g->DrawPolygon(&pen, p, n);
         }
-        // The red blade behind a chosen item: a point at the left, a slanted right end, a glow.
-        void Blade(float x, float y, float w_, float h_, float a = 1)
+        // Left to right.
+        void Fade(float x, float y, float w_, float h_, COLORREF c0, float a0, COLORREF c1, float a1)
         {
-            const float tip = h_ * 0.55f, mid = y + h_ / 2;
-            for (int i = 3; i > 0; i--)
+            Gdiplus::LinearGradientBrush brush(Gdiplus::PointF(x - 0.5f, 0), Gdiplus::PointF(x + w_ + 0.5f, 0), C(c0, a0), C(c1, a1));
+            g->FillRectangle(&brush, x, y, w_, h_);
+        }
+        // A thorn: wide where it grows (x, y), a point at its end.
+        void Thorn(float x, float y, float dx, float dy, float width, COLORREF c, float a = 1)
+        {
+            const float len = std::max(0.01f, std::sqrt(dx * dx + dy * dy)), nx = -dy / len * width / 2, ny = dx / len * width / 2;
+            const Gdiplus::PointF p[3] = { { x + nx, y + ny }, { x + dx, y + dy }, { x - nx, y - ny } };
+            Fill(p, 3, c, a);
+        }
+        void Diamond(float x, float y, float rx, float ry, COLORREF c, float a = 1, float line = 0)
+        {
+            const Gdiplus::PointF p[4] = { { x, y - ry }, { x + rx, y }, { x, y + ry }, { x - rx, y } };
+            line > 0 ? Outline(p, 4, c, line, a) : Fill(p, 4, c, a);
+        }
+        // The game's emblem, as on its banners: a ring with a four-pointed star through it.
+        void Emblem(float x, float y, float r, COLORREF ring, COLORREF star, float a = 1)
+        {
+            Arc(x, y, r, r * 0.13f, ring, a);
+            Arc(x, y, r * 0.80f, std::max(1.0f, r * 0.03f), ring, a * 0.6f);
+            Gdiplus::PointF p[8];
+            for (int i = 0; i < 8; i++)
             {
-                const float e = h_ * 0.16f * i;
-                const Gdiplus::PointF q[5] = { { x - e, mid }, { x + tip - e / 2, y - e }, { x + w_ + e, y - e }, { x + w_ - tip * 0.6f + e, y + h_ + e },
-                                               { x + tip - e / 2, y + h_ + e } };
-                Gdiplus::SolidBrush glow(C(kTeal, 0.10f * a));
-                g->FillPolygon(&glow, q, 5);
+                const float reach = i & 1 ? r * 0.17f : i % 4 == 0 ? r * 1.02f : r * 1.5f, at = i * kPi / 4;
+                p[i] = Gdiplus::PointF(x + std::cos(at) * reach, y + std::sin(at) * reach);
             }
-            const Gdiplus::PointF p[5] = { { x, mid }, { x + tip, y }, { x + w_, y }, { x + w_ - tip * 0.6f, y + h_ }, { x + tip, y + h_ } };
-            Fill(p, 5, RGB(255, 96, 128), RGB(196, 18, 58), y, y + h_, a);
-            Line(x + tip, y + 1, x + w_, y + 1, 1.5f, RGB(255, 200, 212), a);
-            // A gold tip where the blade ends.
-            const float s = h_ * 0.22f, sl = tip * 0.6f;
-            const Gdiplus::PointF t[4] = { { x + w_ - s, y }, { x + w_, y }, { x + w_ - sl, y + h_ }, { x + w_ - sl - s, y + h_ } };
-            Gdiplus::SolidBrush gold(C(kGold, a));
-            g->FillPolygon(&gold, t, 4);
+            Fill(p, 8, star, a);
         }
-        // A slanted stripe (leaning as the header band does) in one colour.
-        void Slash(float x, float y, float w_, float h_, float lean, COLORREF col, float a = 1)
+        // Behind the chosen item: embers glowing from the left, dying away to the right.
+        void Ember(float x, float y, float w_, float h_, float a = 1)
         {
-            const Gdiplus::PointF p[4] = { { x + lean, y }, { x + lean + w_, y }, { x + w_, y + h_ }, { x, y + h_ } };
-            Gdiplus::SolidBrush brush(C(col, a));
-            g->FillPolygon(&brush, p, 4);
+            Fade(x, y, w_, h_, kEmber, 0.88f * a, kEmberDeep, 0);
+            const float t = std::max(1.0f, 2 * s_k);
+            for (float at : { y, y + h_ - t })
+                Fade(x, at, w_, t, kEmberHi, 0.95f * a, kEmber, 0);
+            Rect(x, y, 6 * s_k, h_, kEmberHi, a);
         }
-        // The game's stat bar: a slanted trough, filled from yellow to orange (or white when chosen).
-        void Gauge(float x, float y, float w_, float h_, float full, bool lit)
+        // A thin line that dies away to the right.
+        void Rule(float x, float y, float w_, COLORREF c, float a = 1) { Fade(x, y, w_, std::max(1.0f, 1.5f * s_k), c, a, c, 0); }
+        // A button of dark metal with two corners cut off; it glows when chosen.
+        void Plate(float x, float y, float w_, float h_, bool hot, bool enabled = true)
         {
-            const float lean = h_ * 0.9f;
-            auto shape = [&](float x0, float x1, Gdiplus::PointF* p) {
-                p[0] = { x0 + lean, y }, p[1] = { x1 + lean, y }, p[2] = { x1, y + h_ }, p[3] = { x0, y + h_ };
-            };
-            Gdiplus::PointF p[4];
-            shape(x, x + w_, p);
-            Gdiplus::SolidBrush trough(C(RGB(0, 0, 0), 0.62f));
-            g->FillPolygon(&trough, p, 4);
-            Outline(p, 4, lit ? RGB(255, 214, 224) : RGB(96, 122, 176), std::max(1.0f, h_ * 0.08f), 0.9f);
-            if (full <= 0.001f)
-                return;
-            Gdiplus::PointF q[4];
-            shape(x, x + w_ * full, q);
-            Gdiplus::LinearGradientBrush fill(Gdiplus::PointF(x - 1, 0), Gdiplus::PointF(x + w_ + lean + 1, 0), C(RGB(255, 236, 120)),
-                                              C(RGB(255, 112, 24)));
-            g->FillPolygon(&fill, q, 4);
-            Line(x + lean, y + h_ * 0.22f, x + w_ * full + lean * 0.8f, y + h_ * 0.22f, std::max(1.0f, h_ * 0.16f), RGB(255, 255, 255), 0.55f);
-            for (int i = 1; i < 10; i++)   // the bar's ticks
-                Line(x + lean + w_ * i / 10, y, x + w_ * i / 10, y + h_, 1, RGB(0, 0, 0), 0.28f);
-        }
-        // Warning stripes, as on a hangar's floor.
-        void Hazard(float x, float y, float w_, float h_, float a = 1)
-        {
-            g->SetClip(Gdiplus::RectF(x, y, w_, h_));
-            Rect(x, y, w_, h_, RGB(24, 24, 28), a);
-            for (float at = x - h_; at < x + w_ + h_; at += h_ * 2.4f)
-                Slash(at, y, h_ * 1.2f, h_, h_, kGold, a);
-            g->ResetClip();
-        }
-        // A corner of the panel's frame: dx, dy = the way its arms run.
-        void Corner(float x, float y, float s, int dx, int dy, float width, COLORREF col)
-        {
-            const Gdiplus::PointF p[3] = { { x + dx * s, y }, { x, y }, { x, y + dy * s } };
-            Gdiplus::Pen pen(C(col), width);
-            g->DrawLines(&pen, p, 3);
-        }
-        // A slanted plate: silver, or red when chosen.
-        void Plate(float x, float y, float w_, float h_, bool hot, bool quit = false, bool enabled = true)
-        {
-            const float lean = h_ * 0.35f;
-            const Gdiplus::PointF p[4] = { { x + lean, y }, { x + w_, y }, { x + w_ - lean, y + h_ }, { x, y + h_ } };
+            const float cut = h_ * 0.3f;
+            const Gdiplus::PointF p[6] = { { x + cut, y }, { x + w_, y }, { x + w_, y + h_ - cut }, { x + w_ - cut, y + h_ }, { x, y + h_ }, { x, y + cut } };
             if (hot && enabled)
-                Fill(p, 4, RGB(255, 96, 128), RGB(196, 18, 58), y, y + h_);
+                Fill(p, 6, kEmber, kEmberDeep, y, y + h_, 0.96f);
             else
-                Fill(p, 4, kSilverHi, kSilverLo, y, y + h_, enabled ? 1 : 0.6f);
-            Outline(p, 4, quit ? RGB(176, 24, 52) : hot ? kGold : kBlue, std::max(1.0f, (quit ? 3.0f : 2.0f) * s_k));
+                Fill(p, 6, RGB(48, 50, 56), RGB(20, 21, 25), y, y + h_, enabled ? 0.94f : 0.5f);
+            Outline(p, 6, hot && enabled ? kEmberHi : kSteelDim, std::max(1.0f, 1.6f * s_k), enabled ? 1 : 0.5f);
         }
-        // A dark pill with pointed ends (the game's help line and prompts).
-        void Pill(float x, float y, float w_, float h_)
+        // A black panel, a hairline of steel round it, thorns growing along its edges from the corners.
+        void Frame(float x, float y, float w_, float h_, float dark)
         {
-            const float t = h_ * 0.42f, mid = y + h_ / 2;
-            const Gdiplus::PointF p[6] = { { x, mid }, { x + t, y }, { x + w_ - t, y }, { x + w_, mid }, { x + w_ - t, y + h_ }, { x + t, y + h_ } };
-            Fill(p, 6, RGB(44, 78, 156), RGB(12, 24, 62), y, y + h_, 0.98f);
-            Outline(p, 6, RGB(150, 184, 244), std::max(1.0f, 2 * s_k));
-        }
-        // The thin rule under an item: along, a short step down, then on.
-        void Kinked(float x0, float x1, float y, COLORREF c, float a = 1)
-        {
-            const float k0 = x0 + (x1 - x0) * 0.18f, d = 9 * s_k;
-            const Gdiplus::PointF p[4] = { { x0, y - d }, { k0, y - d }, { k0 + d, y }, { x1, y } };
-            Gdiplus::Pen pen(C(c, a), std::max(1.0f, 2 * s_k));
-            g->DrawLines(&pen, p, 4);
-        }
-        void Hexagon(float x, float y, float r, COLORREF c, float a, float width)
-        {
-            Gdiplus::PointF p[6];
-            for (int i = 0; i < 6; i++)
-                p[i] = Gdiplus::PointF(x + std::cos(i * kPi / 3) * r, y + std::sin(i * kPi / 3) * r);
-            Outline(p, 6, c, width, a);
+            Rect(x, y, w_, h_, kBlack, dark);
+            Gdiplus::Pen pen(C(kSteel, 0.35f), std::max(1.0f, 1.5f * s_k));
+            g->DrawRectangle(&pen, x, y, w_, h_);
+            const float len = 150 * s_k, t = 11 * s_k;
+            for (int i = 0; i < 4; i++)
+            {
+                const float cx = i & 1 ? x + w_ : x, cy = i & 2 ? y + h_ : y, dx = i & 1 ? -1.0f : 1.0f, dy = i & 2 ? -1.0f : 1.0f;
+                Thorn(cx, cy, dx * len, 0, t, kSteel, 0.9f);
+                Thorn(cx, cy, 0, dy * len * 0.6f, t, kSteel, 0.9f);
+                Thorn(cx + dx * 4 * s_k, cy + dy * 4 * s_k, -dx * 22 * s_k, -dy * 22 * s_k, t, kSteel, 0.9f);
+            }
         }
     };
 
 
 
-    // ---- Lettering: DIN for headings and labels (as F1), Windows' own for values ----
+    // ---- Lettering: Windows' own for labels and values; carved small capitals for names ----
     inline Gdiplus::Font& Font(float px, bool title)
     {
         static std::map<std::pair<int, bool>, std::unique_ptr<Gdiplus::Font>> cache;
         auto& f = cache[{ int(px * 4), title }];
-        for (const wchar_t* name : { title ? L"Bahnschrift" : L"Segoe UI", L"Segoe UI", L"Arial" })
+        for (const wchar_t* name : { title ? L"Palatino Linotype" : L"Segoe UI", title ? L"Georgia" : L"Segoe UI", L"Arial" })
             if (!f)
             {
                 Gdiplus::FontFamily family(name);
@@ -378,174 +306,120 @@ namespace qt::ui
         return s;
     }
 
-    // The game's lettering: bold italic with a dark outline (and a glow when chosen). y is the middle
-    // of the capitals; units as Text (px = size * s_k).
-    inline float GameText(Canvas& c, float size, float x, float y, COLORREF fill, const std::wstring& text, UINT align = TA_LEFT,
-                          COLORREF outline = CLR_INVALID, COLORREF glow = CLR_INVALID)
+    inline const Gdiplus::FontFamily& NameFamily()
     {
-        const wchar_t* family = L"Segoe UI";
-        Gdiplus::FontFamily fam(family);
-        const Gdiplus::FontFamily& use = fam.IsAvailable() ? fam : *Gdiplus::FontFamily::GenericSansSerif();
+        static const Gdiplus::FontFamily palatino(L"Palatino Linotype"), georgia(L"Georgia");
+        return palatino.IsAvailable() ? palatino : georgia.IsAvailable() ? georgia : *Gdiplus::FontFamily::GenericSerif();
+    }
+
+    // Names in small capitals, as the game's own title is cut: a large capital, then smaller
+    // ones. y is the middle of the capitals; units as Text (px = size * s_k).
+    inline float Carved(Canvas& c, float size, float x, float y, COLORREF fill, const std::wstring& text, UINT align = TA_LEFT,
+                        COLORREF glow = CLR_INVALID, float gap = 0.06f)
+    {
         const float px = size * s_k;
-        Gdiplus::GraphicsPath path;
-        path.AddString(text.c_str(), INT(text.size()), &use, Gdiplus::FontStyleBoldItalic, px, Gdiplus::PointF(0, 0), &Format());
-        Gdiplus::RectF box;
-        path.GetBounds(&box);
-        const float ascent = px * use.GetCellAscent(Gdiplus::FontStyleBoldItalic) / std::max<float>(1, use.GetEmHeight(Gdiplus::FontStyleBoldItalic));
-        const float left = align == TA_CENTER ? x - box.Width / 2 - box.X : align == TA_RIGHT ? x - box.Width - box.X : x;
-        Gdiplus::Matrix move(1, 0, 0, 1, left, std::round(y + px * 0.355f) - ascent);
-        path.Transform(&move);
-        if (glow != CLR_INVALID)
-            for (float wdt : { 12.0f, 8.0f, 5.0f })
-            {
-                Gdiplus::Pen pen(C(glow, 0.14f), wdt * s_k);
-                pen.SetLineJoin(Gdiplus::LineJoinRound);
-                c.g->DrawPath(&pen, &path);
-            }
-        if (outline != CLR_INVALID)
+        const std::wstring caps = Upper(text);
+        const Gdiplus::FontFamily& family = NameFamily();
+        // The letters as shapes, their feet on y = 0: the same on every machine's fonts.
+        auto letter = [&](wchar_t ch, float em, Gdiplus::GraphicsPath& path) {
+            Gdiplus::RectF box;
+            Gdiplus::GraphicsPath foot;
+            foot.AddString(L"H", 1, &family, Gdiplus::FontStyleRegular, em, Gdiplus::PointF(0, 0), &Format());
+            foot.GetBounds(&box);
+            path.AddString(&ch, 1, &family, Gdiplus::FontStyleRegular, em, Gdiplus::PointF(0, -(box.Y + box.Height)), &Format());
+            c.g->MeasureString(&ch, 1, &Font(em, true), Gdiplus::PointF(0, 0), &Format(), &box);
+            return box.Width;
+        };
+        Gdiplus::GraphicsPath all;
+        float w = 0;
+        for (size_t i = 0; i < caps.size(); i++)
         {
-            Gdiplus::Pen pen(C(outline), std::max(1.5f, px * 0.11f));
-            pen.SetLineJoin(Gdiplus::LineJoinRound);
-            c.g->DrawPath(&pen, &path);
+            Gdiplus::GraphicsPath one;
+            const float wide = letter(caps[i], i == 0 || caps[i - 1] == L' ' ? px : px * 0.8f, one);
+            Gdiplus::Matrix move(1, 0, 0, 1, w, 0);
+            one.Transform(&move);
+            all.AddPath(&one, FALSE);
+            w += wide + px * (caps[i] == L' ' ? gap + 0.1f : gap);
         }
+        w -= px * gap;
+        Gdiplus::Matrix move(1, 0, 0, 1, align == TA_CENTER ? x - w / 2 : align == TA_RIGHT ? x - w : x, std::round(y + px * 0.32f));
+        all.Transform(&move);
+        if (glow != CLR_INVALID)
+            for (float wide : { 0.30f, 0.20f, 0.12f })
+            {
+                Gdiplus::Pen pen(C(glow, 0.14f), px * wide);
+                pen.SetLineJoin(Gdiplus::LineJoinRound);
+                c.g->DrawPath(&pen, &all);
+            }
+        Gdiplus::Matrix down(1, 0, 0, 1, 0, std::max(1.0f, px * 0.03f)), up(1, 0, 0, 1, 0, -std::max(1.0f, px * 0.03f));
+        all.Transform(&down);
+        Gdiplus::SolidBrush shadow(C(RGB(0, 0, 0), 0.7f));
+        c.g->FillPath(&shadow, &all);
+        all.Transform(&up);
         Gdiplus::SolidBrush brush(C(fill));
-        c.g->FillPath(&brush, &path);
-        return box.Width;
+        c.g->FillPath(&brush, &all);
+        return w;
     }
 
     // ---- The page behind it all ----
-    constexpr float kHeadH = 380, kLineY = 172, kHintY = 890, kFootY = 952;
-    constexpr float kRingX = 384, kRingY = 563, kRingR = 258, kPitch = 60;
-    constexpr float kArtX = 700, kArtW = 1220;
+    constexpr float kArtW = 1920, kArtH = 1080;   // the picture fills the page
     constexpr float kPanelX = 738, kPanelY = 404, kRowW = 1110, kRowH = 54;
     // Where a row's value starts and how wide it is; how long a slider is.
     constexpr float kValueX = 480, kValueW = 622, kSliderW = 480;
 
     inline std::unique_ptr<Canvas> s_page, s_wall;   // without / with the open section
-    // The sections: the game's list down the left, the chosen one on a red blade.
+    // The sections: the game's list down the left, the chosen one glowing.
     constexpr float kListW = 640, kListY = 398, kListPitch = 80;
-    // The help line: a dark pill at the top right, over the foot of the picture (as the F1 menu).
+    // The help line: over the top of the panel (as the F1 menu).
     constexpr float kHelpX = 900, kHelpY = 318, kHelpW = 980, kHelpH = 56;
     inline float ItemY(int i, int count) { (void)count; return kListY + (float(i) + 0.5f) * kListPitch; }
 
-    // art: the picture behind the heading (kArtW x kHeadH units), or null.
+    // art: the project's picture (kArtW x kArtH units), or null.
     inline void PaintPage(HBITMAP art, const std::wstring& version)
     {
         s_page = std::make_unique<Canvas>(K(1920), K(1080));
         s_wall = std::make_unique<Canvas>(K(1920), K(1080));
         Canvas& c = *s_page;
-        const float k = s_k, W = float(c.w), H = float(c.h), u = std::max(1.0f, 2 * k);
-        // Brushed silver, soft light streaks and faint hexagons, as the game's menus.
-        c.Shade(0, 0, W, H, RGB(242, 246, 252), 1, RGB(142, 162, 200), 1);
-        for (int i = 0; i < 5; i++)
-        {
-            const float x = (300 + i * 400) * k;
-            const Gdiplus::PointF q[4] = { { x, 0 }, { x + 90 * k, 0 }, { x - 180 * k, H }, { x - 270 * k, H } };
-            Gdiplus::SolidBrush streak(C(RGB(255, 255, 255), 0.16f));
-            c.g->FillPolygon(&streak, q, 4);
-        }
-        const float r = 80 * k;
-        for (int row = 0; row < 10; row++)
-            for (int col = 0; col < 14; col++)
-            {
-                const float x = (820 + col * 120) * k, y = (400 + row * 138.6f + (col & 1) * 69.3f) * k;
-                c.Hexagon(x, y, r * 0.9f, RGB(255, 255, 255), 0.22f, 1.5f * u);
-                c.Hexagon(x + u, y + u, r * 0.9f, RGB(30, 70, 160), 0.12f, u);
-            }
+        const float k = s_k, W = float(c.w), H = float(c.h);
+        c.Shade(0, 0, W, H, RGB(34, 36, 42), 1, kBlack, 1);
         DIBSECTION d{};
         if (art && c.bits && GetObjectW(art, sizeof(d), &d) && d.dsBm.bmBits && d.dsBm.bmBitsPixel == 32)
         {
-            // Out of the silver at its left and its foot.
             c.Finish();
             const uint8_t* from = static_cast<const uint8_t*>(d.dsBm.bmBits);
-            const int w = d.dsBm.bmWidth, h = d.dsBm.bmHeight, x0 = K(kArtX);
-            for (int y = 0; y < h; y++)
-                for (int x = 0; x < w; x++)
+            for (int y = 0; y < std::min<int>(d.dsBm.bmHeight, c.h); y++)
+                for (int x = 0; x < std::min<int>(d.dsBm.bmWidth, c.w); x++)
                 {
-                    const float t = std::clamp(float(x) / (w * 0.12f), 0.0f, 1.0f), v = float(y) / h;
-                    const float a = t * t * (3 - 2 * t) * (1 - std::clamp((v - 0.86f) / 0.14f, 0.0f, 1.0f));
                     const uint8_t* p = from + size_t(y) * d.dsBm.bmWidthBytes + size_t(x) * 4;
-                    c.Blend(x0 + x, y, RGB(p[2], p[1], p[0]), a);
+                    c.Blend(x, y, RGB(p[2], p[1], p[0]), 1);
                 }
         }
-        // The foot of the picture: a coloured line.
-        {
-            const float y = kHeadH * k, t = 7 * k;
-            c.Rect(kArtX * k, y, W - kArtX * k, t, kBlue);
-            c.Slash(1500 * k, y, 60 * k, t, t, kGold);
-            c.Slash(1564 * k, y, W, t, t, kRed);
-        }
-        c.Hazard(0, H - 14 * k, W, 14 * k);
-        // The version on a silver tab at the top right.
-        {
-            const float w = Width(version, { 25, true, 0 }) / k + 80, left = 1920 - w, top = 0, bottom = 52;
-            const Gdiplus::PointF q[4] = { { (left + 28) * k, top }, { W, top }, { W, bottom * k }, { left * k, bottom * k } };
-            c.Fill(q, 4, kSilverHi, kSilverLo, 0, bottom * k);
-            c.Outline(q, 4, kBlue, u);
-            Text(c, { 25, true, 0 }, 1890 * k, bottom / 2 * k, 0, kNavy, version, TA_RIGHT);
-        }
-        // The options: the game's dark data panel in a silver frame.
-        {
-            const float x = (kPanelX - 30) * k, y = (kPanelY - 8) * k, w = (1890 - kPanelX + 30) * k, h = (948 - kPanelY + 8) * k, f = 7 * k;
-            c.Rect(x - f, y - f, w + 2 * f, h + 2 * f, kSilverLo);
-            c.Shade(x, y, w, h, kPanelHi, 1, kPanel, 1);
-            c.g->SetClip(Gdiplus::RectF(x, y, w, h));
-            for (float gx = x + 36 * k; gx < x + w; gx += 36 * k)
-                c.Line(gx, y, gx, y + h, u / 2, RGB(120, 170, 255), 0.07f);
-            for (float gy = y + 36 * k; gy < y + h; gy += 36 * k)
-                c.Line(x, gy, x + w, gy, u / 2, RGB(120, 170, 255), 0.07f);
-            c.g->ResetClip();
-            Gdiplus::Pen edge(C(RGB(0, 0, 0), 0.85f), u / 2);
-            c.g->DrawRectangle(&edge, x, y, w, h);
-            Gdiplus::Pen rim(C(kSilverHi), u);
-            c.g->DrawRectangle(&rim, x - f, y - f, w + 2 * f, h + 2 * f);
-        }
+        // Darker towards the foot and the left, where the menu is.
+        c.Shade(0, 0, W, 400 * k, kBlack, 0.12f, kBlack, 0.72f);
+        c.Rect(0, 400 * k, W, H - 400 * k, kBlack, 0.72f);
+        c.Fade(0, 0, 1000 * k, H, kBlack, 0.82f, kBlack, 0);
+        // The line the sections hang on, and the options' panel.
+        c.Shade(30 * k, 232 * k, std::max(1.0f, 2 * k), 660 * k, kSteel, 0.7f, kSteel, 0);
+        c.Frame((kPanelX - 30) * k, (kPanelY - 8) * k, (1890 - kPanelX + 30) * k, (948 - kPanelY + 8) * k, 0.66f);
+        Text(c, { 21, false, 0 }, 1892 * k, 24 * k, 0, kSteel, version, TA_RIGHT);
         c.Finish();
     }
 
-    // The page with its section open: the section's name on a dark slanted band (the game's "Briefing").
+    // The page with its section open: the emblem and the section's name.
     inline void PaintSection(const std::wstring& name, int index, int count)
     {
         (void)index;
         (void)count;
-        s_accent = Accent(name);
         if (!s_page || !s_wall)
             return;
         Canvas& c = *s_wall;
         c.Copy(*s_page, 0, 0);
-        const float k = s_k, u = std::max(1.0f, 2 * k), bandW = 860, y1 = 196, slant = y1 * 0.45f;
-        const Gdiplus::PointF band[4] = { { 0, 0 }, { bandW * k, 0 }, { (bandW - slant) * k, y1 * k }, { 0, y1 * k } };
-        // Blue, and beside it stripes in white, red and gold.
-        {
-            float at = bandW - slant;
-            const std::pair<float, COLORREF> stripes[] = { { 14, RGB(255, 255, 255) }, { 40, kRed }, { 8, RGB(255, 255, 255) }, { 18, kGold } };
-            for (auto& [wide, colour] : stripes)
-                c.Slash(at * k, 0, wide * k, y1 * k, slant * k, colour), at += wide;
-        }
-        c.Fill(band, 4, RGB(48, 112, 224), RGB(12, 30, 84), 0, y1 * k);
-        {
-            // Lighter hexagons inside the band.
-            Gdiplus::GraphicsPath path;
-            path.AddPolygon(band, 4);
-            c.g->SetClip(&path);
-            for (int col = 0; col < 8; col++)
-                for (int row = 0; row < 3; row++)
-                    c.Hexagon((430 + col * 66) * k, (10 + row * 76 + (col & 1) * 38) * k, 40 * k, RGB(170, 206, 255), 0.05f + col * 0.03f, u);
-            c.g->ResetClip();
-        }
-        c.Rect(0, (y1 + 2) * k, (bandW - slant) * k, 7 * k, s_accent);
-        Text(c, { 22, true, 5 }, 44 * k, 34 * k, 0, kGold, L"QUANTUM THEORY RECOMPILED");
-        GameText(c, 92, 40 * k, 118 * k, RGB(255, 255, 255), name, TA_LEFT, RGB(6, 14, 44), RGB(120, 180, 255));
-        // The panel in the section's colour: a bar down its left, brackets at its corners.
-        {
-            const float x = (kPanelX - 30) * k, y = (kPanelY - 8) * k, w = (1890 - kPanelX + 30) * k, h = (948 - kPanelY + 8) * k, f = 7 * k, s = 54 * k;
-            c.Rect(x, y, 8 * k, h, s_accent);
-            c.Shade(x + 8 * k, y, w - 8 * k, 90 * k, s_accent, 0.20f, s_accent, 0);
-            c.Corner(x - f, y - f, s, 1, 1, 8 * k, s_accent);
-            c.Corner(x + w + f, y - f, s, -1, 1, 8 * k, s_accent);
-            c.Corner(x - f, y + h + f, s, 1, -1, 8 * k, s_accent);
-            c.Corner(x + w + f, y + h + f, s, -1, -1, 8 * k, s_accent);
-        }
+        const float k = s_k;
+        c.Emblem(112 * k, 122 * k, 54 * k, kSteel, kEmber);
+        Carved(c, 84, 206 * k, 108 * k, kBone, name, TA_LEFT, kEmber);
+        Carved(c, 24, 210 * k, 176 * k, kEmberHi, L"Recompiled for PC", TA_LEFT, CLR_INVALID, 0.3f);
+        c.Thorn(30 * k, 232 * k, 860 * k, 0, 6 * k, kSteel, 0.85f);
+        c.Diamond(31 * k, 232 * k, 9 * k, 15 * k, kEmber);
         c.Finish();
     }
 
@@ -599,100 +473,87 @@ namespace qt::ui
 
         if (d.kind == Kind::Help)
         {
-            // The game's dark pill; the help in white at its right, one line or two smaller ones.
-            c.Pill(u, u, w - 2 * u, h - 2 * u);
+            // White on black that fades in from the left; one line, or two smaller ones.
+            c.Fade(0, 0, w, h, kBlack, 0, kBlack, 0.8f);
+            c.Rect(w - 6 * k, h * 0.2f, 6 * k, h * 0.6f, kEmber);
             const float room = w - 90 * k;
             if (Style s{ 26, false, 0 }; Width(text, s) <= room)
-                Text(c, s, w - 46 * k, mid, 0, RGB(255, 255, 255), text, TA_RIGHT);
+                Text(c, s, w - 30 * k, mid, 0, kBone, text, TA_RIGHT);
             else
             {
                 s.size = 20;
                 size_t cut = text.rfind(L' ', text.size() / 2 + 8);
                 cut = cut == std::wstring::npos ? text.size() : cut;
-                Text(c, s, w - 46 * k, mid - 11 * k, room, RGB(255, 255, 255), text.substr(0, cut), TA_RIGHT);
-                Text(c, s, w - 46 * k, mid + 11 * k, room, RGB(255, 255, 255), text.substr(std::min(cut + 1, text.size())), TA_RIGHT);
+                Text(c, s, w - 30 * k, mid - 11 * k, room, kBone, text.substr(0, cut), TA_RIGHT);
+                Text(c, s, w - 30 * k, mid + 11 * k, room, kBone, text.substr(std::min(cut + 1, text.size())), TA_RIGHT);
             }
             return;
         }
         if (d.kind == Kind::Note)
         {
-            Text(c, { 23, false, 0 }, 0, mid, w, kNavy, text);
+            Text(c, { 23, false, 0 }, 0, mid, w, kBone, text);
             return;
         }
         if (d.kind == Kind::Tab)
         {
-            if (d.on)
-                c.Blade(12 * k, h * 0.14f, w - 24 * k, h * 0.72f);
-            else
-            {
-                if (lit)
-                    c.Blade(12 * k, h * 0.14f, w - 24 * k, h * 0.72f, 0.35f);
-                c.Kinked(0, w - 24 * k, h * 0.86f, kBlue, 0.75f);
-            }
-            // The section's colour on two slanted chips before its name.
-            const COLORREF own = Accent(text);
-            if (!d.on)
-            {
-                c.Slash(24 * k, mid - 17 * k, 16 * k, 34 * k, 14 * k, own);
-                c.Slash(46 * k, mid - 17 * k, 6 * k, 34 * k, 14 * k, own, 0.6f);
-            }
-            GameText(c, 46, (d.on ? 66 : 82) * k, mid, RGB(255, 255, 255), text, TA_LEFT, d.on || lit ? RGB(110, 10, 34) : kNavy,
-                     d.on ? kTeal : CLR_INVALID);
+            if (d.on || lit)
+                c.Ember(31 * k, h * 0.1f, w - 31 * k, h * 0.8f, d.on ? 1 : 0.4f);
+            // A knot on the line the sections hang on.
+            c.Diamond(31 * k, mid, 8 * k, 14 * k, d.on ? kEmberHi : kCoal);
+            c.Diamond(31 * k, mid, 8 * k, 14 * k, d.on ? kWhite : kSteel, 1, std::max(1.0f, 2 * k));
+            Carved(c, 42, 72 * k, mid, d.on || lit ? kWhite : kSteel, text);
             return;
         }
         if (d.kind == Kind::Foot || d.kind == Kind::Play)
         {
             const bool play = d.kind == Kind::Play;
-            c.Plate(u, u, w - 2 * u, h - 2 * u, (play && enabled) || lit, false, enabled);
-            GameText(c, play ? 54.0f : 28.0f, w / 2, mid, !enabled ? kOff : (play || lit) ? RGB(255, 255, 255) : kNavy, text, TA_CENTER,
-                     (play || lit) && enabled ? RGB(110, 10, 34) : CLR_INVALID, play && lit ? kTeal : CLR_INVALID);
+            c.Plate(u, u, w - 2 * u, h - 2 * u, (play && enabled) || lit, enabled);
+            Carved(c, play ? 50.0f : 27.0f, w / 2, mid, !enabled ? kOff : play || lit ? kWhite : kBone, text, TA_CENTER, play && lit ? kEmberHi : CLR_INVALID);
             return;
         }
 
-        // An option: the label, a thin rule, the value; the chosen one on the game's red blade.
-        const float split = (kValueX - 14) * k, vx = kValueX * k, vw = kValueW * k;
+        // An option: the label, a hairline, the value; the chosen one glows.
+        const float vx = kValueX * k, vw = kValueW * k;
         if (lit)
-            c.Blade(6 * k, h * 0.14f, w - 12 * k, h * 0.72f);
+            c.Ember(4 * k, h * 0.08f, w - 8 * k, h * 0.84f);
         else
-            c.Kinked(12 * k, w, h - 2, Blend2(s_accent, RGB(120, 150, 210), 0.45f), 0.55f);
+            c.Rule(26 * k, h - 2, w - 40 * k, kSteel, 0.32f);
         const float y = mid - k;
-        GameText(c, 30, 46 * k, y, !enabled ? kOff : lit ? RGB(255, 255, 255) : RGB(214, 226, 246), text, TA_LEFT, lit ? RGB(110, 10, 34) : CLR_INVALID);
-        (void)split;
-        const COLORREF ink = lit ? RGB(255, 255, 255) : kGold;   // gold, as the game's pilot names
+        Text(c, { 28, false, 0 }, 28 * k, y, (kValueX - 40) * k, !enabled ? kOff : lit ? kWhite : kBone, text);
+        const COLORREF ink = lit ? kWhite : kBone;
         const Style plain{ 27, false, 0 };
         if (d.kind == Kind::Slider)
         {
-            const float x1 = vx + kSliderW * k, x = vx + kSliderW * k * float(d.value - d.lo) / float(std::max(1, d.hi - d.lo));
-            const float bar = 20 * k;
-            c.Gauge(vx, y - bar / 2, x1 - vx, bar, (x - vx) / (x1 - vx), lit);
-            c.Node(x + bar * 0.45f, y, (lit ? 14 : 12) * k, lit);
+            const float full = kSliderW * k, x = vx + full * float(d.value - d.lo) / float(std::max(1, d.hi - d.lo)), t = 6 * k;
+            c.Rect(vx, y - t / 2, full, t, kSteelDim, 0.7f);
+            if (x > vx + 1)
+                c.Fade(vx, y - t / 2, x - vx, t, kEmberDeep, 1, lit ? kEmberHi : kEmber, 1);
+            c.Diamond(x, y, 10 * k, 19 * k, lit ? kWhite : kBone);
+            c.Diamond(x, y, 4 * k, 9 * k, kEmber);
             Text(c, plain, vx + vw - 34 * k, y, 0, ink, std::to_wstring(d.value) + d.suffix, TA_RIGHT);
             return;
         }
         if (d.kind == Kind::Button)
         {
-            const float bw = std::max(150.0f * k, Width(d.button, { 25, true, 1.5f }) + 70 * k), bh = 46 * k;
-            c.Plate(vx, y - bh / 2, bw, bh, lit, false, enabled);
-            GameText(c, 25, vx + bw / 2, y, !enabled ? kOff : lit ? RGB(255, 255, 255) : kNavy, d.button, TA_CENTER,
-                     lit && enabled ? RGB(110, 10, 34) : CLR_INVALID);
+            const float bw = std::max(150.0f * k, Width(d.button, { 25, true, 4 }) + 70 * k), bh = 42 * k;
+            c.Plate(vx, y - bh / 2, bw, bh, lit, enabled);
+            Carved(c, 25, vx + bw / 2, y, !enabled ? kOff : lit ? kWhite : kBone, d.button, TA_CENTER);
             return;
         }
-        const bool off = d.kind == Kind::Check && !d.value;
-        const std::wstring value = d.kind == Kind::Check ? (d.value ? L"On" : L"Off")
-                                   : d.value >= 0 && size_t(d.value) < d.items.size() ? d.items[size_t(d.value)] : L"";
-        const bool lamp = d.kind == Kind::Check;
-        Text(c, plain, vx + vw / 2, y, vw - 100 * k, off ? (lit ? RGB(255, 210, 220) : RGB(126, 142, 176)) : lamp && !lit ? kGreen : ink, value, TA_CENTER);
-        if (lamp)
+        const bool check = d.kind == Kind::Check, off = check && !d.value;
+        const std::wstring value = check ? (d.value ? L"On" : L"Off") : d.value >= 0 && size_t(d.value) < d.items.size() ? d.items[size_t(d.value)] : L"";
+        Text(c, plain, vx + vw / 2, y, vw - 100 * k, off ? (lit ? RGB(236, 190, 182) : kAsh) : ink, value, TA_CENTER);
+        if (check)   // a coal before On / Off: glowing or cold
         {
-            // A lamp before On / Off, as on a cockpit's panel.
-            const float lx = vx + vw / 2 - 52 * k, lr = 8 * k;
-            for (int i = 3; !off && i > 0; i--)
-                c.Disc(lx, y, lr * (1 + i * 0.5f), kGreen, 0.14f);
-            c.Disc(lx, y, lr, off ? RGB(40, 52, 84) : kGreen);
-            c.Arc(lx, y, lr, std::max(1.0f, 2 * k), off ? RGB(100, 118, 160) : RGB(220, 255, 232));
+            const float cx = vx + vw / 2 - 54 * k;
+            if (!off)
+                for (int i = 3; i > 0; i--)
+                    c.Diamond(cx, y, (8 + i * 4) * k, (13 + i * 4) * k, kEmberHi, 0.14f);
+            c.Diamond(cx, y, 8 * k, 13 * k, off ? kCoal : kEmberHi);
+            c.Diamond(cx, y, 8 * k, 13 * k, off ? kAsh : kWhite, 1, std::max(1.0f, 1.5f * k));
         }
         for (int side : { -1, 1 })
-            c.Chevrons(vx + (side < 0 ? 22 * k : vw - 44 * k), y, 12 * k, side, lit ? RGB(255, 255, 255) : s_accent, lit ? 1 : 0.9f);
+            c.Chevron(vx + (side < 0 ? 22 * k : vw - 44 * k), y, 12 * k, side, lit ? kWhite : kEmber);
     }
 
     // ---- The list that opens from a row (an owner-drawn menu) ----
@@ -704,7 +565,7 @@ namespace qt::ui
         HMENU menu = CreatePopupMenu();
         MENUINFO mi{ sizeof(mi) };
         mi.fMask = MIM_BACKGROUND;
-        mi.hbrBack = theme::Brush(kNavy);
+        mi.hbrBack = theme::Brush(kCoal);
         SetMenuInfo(menu, &mi);
         for (size_t i = 0; i < s_menuItems.size(); i++)
             AppendMenuW(menu, MF_OWNERDRAW | (s_menuItems[i].id ? 0 : MF_DISABLED), UINT_PTR(s_menuItems[i].id), LPCWSTR(i));
@@ -739,18 +600,17 @@ namespace qt::ui
             const int w = d.rcItem.right - d.rcItem.left, h = d.rcItem.bottom - d.rcItem.top;
             Canvas c(w, h);
             RECT all{ 0, 0, w, h };
-            FillRect(c.dc, &all, theme::Brush(kNavy));
+            FillRect(c.dc, &all, theme::Brush(kCoal));
             const bool hot = item.id && (d.itemState & ODS_SELECTED);
             if (!item.id)
-                c.Line(float(K(16)), h * 0.5f, float(w - K(16)), h * 0.5f, 1, kTeal, 0.5f);
+                c.Line(float(K(16)), h * 0.5f, float(w - K(16)), h * 0.5f, 1, kSteel, 0.5f);
             else
             {
                 if (hot)
                 {
-                    c.Shade(0, 0, float(w), float(h), kTeal, 0.12f, kTeal, 0.5f);
-                    c.Rect(0, h - 2.0f, float(w), 2, kTealLit);
+                    c.Ember(0, 0, float(w), float(h));
                 }
-                Text(c, { 27, false, 0 }, float(K(22)), h * 0.5f, float(w - K(30)), hot ? RGB(255, 255, 255) : item.current ? kGold : kWhite, item.text);
+                Text(c, { 27, false, 0 }, float(K(22)), h * 0.5f, float(w - K(30)), hot ? kWhite : item.current ? kEmberHi : kBone, item.text);
             }
             c.Finish();
             BitBlt(d.hDC, d.rcItem.left, d.rcItem.top, w, h, c.dc, 0, 0, SRCCOPY);
