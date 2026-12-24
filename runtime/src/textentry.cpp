@@ -34,18 +34,20 @@ namespace qt::textentry
 
     void Open(Request r)
     {
-        std::function<void(bool, const std::u16string&)> replaced;
+        Request replaced;
         {
             std::lock_guard lock(s_lock);
             if (s_active)
-                replaced = std::move(s_request.done);
+                replaced = std::move(s_request);
             static uint32_t serial = 0;
             s_request = std::move(r);
             s_request.serial = ++serial;
             s_active = true;
         }
-        if (replaced)
-            replaced(false, {});
+        if (replaced.done)
+            replaced.done(false, {});
+        if (replaced.chosen)
+            replaced.chosen(-1);
         renderer::RefreshOverlay();
     }
 
@@ -53,6 +55,12 @@ namespace qt::textentry
     {
         if (Request r = Take(id); r.done)
             r.done(ok, text);
+    }
+
+    void Choose(uint32_t id, int button)
+    {
+        if (Request r = Take(id); r.chosen)
+            r.chosen(button);
     }
 
     void Cancel(uint32_t id) { Take(id); }

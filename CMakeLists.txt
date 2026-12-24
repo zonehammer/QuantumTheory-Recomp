@@ -203,14 +203,6 @@ if(WIN32)
                         $<TARGET_FILE_DIR:QTLauncher>/${_banner})
         endif()
     endforeach()
-    # The splash picture shown as the game starts (the project's own art).
-    foreach(_splash splash.jpg splash.png)
-        if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/launcher/${_splash})
-            add_custom_command(TARGET QTLauncher POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_CURRENT_SOURCE_DIR}/launcher/${_splash}
-                        $<TARGET_FILE_DIR:QTLauncher>/${_splash})
-        endif()
-    endforeach()
     target_link_libraries(QTLauncher PRIVATE comctl32 comdlg32 shell32 winhttp advapi32 winmm ole32 windowscodecs uuid dxgi gdiplus)
     if(QT_HAVE_SDL)   # controllers in the launcher, as in the game
         target_link_libraries(QTLauncher PRIVATE SDL2::SDL2-static)

@@ -1006,34 +1006,49 @@ GUEST_IMPORT(XamShowSigninUI)
     Ret(ctx, ERROR_SUCCESS);
 }
 
-// XamShowMessageBoxUIEx(user, title, text, button_count, buttons**, focus_button, flags,
-//                       result*, overlapped, ...): logs the text, picks the focused button.
-GUEST_IMPORT(XamShowMessageBoxUIEx)
+// XamShowMessageBoxUI(user, title, text, button_count, buttons**, focus_button, flags,
+// result*, overlapped): shown for real (textentry.h), with the game's own text and buttons.
+// The player has to choose: Quantum Theory's title screen asks "no save data" again for as
+// long as the answer is "Select storage device", so an automatic answer never got past it.
+static void MessageBox(PPCContext& ctx, const char* name)
 {
-    std::string title = Arg(ctx, 1) ? Narrow(ReadWideCString(Arg(ctx, 1), 256)) : "";
-    std::string text = Arg(ctx, 2) ? Narrow(ReadWideCString(Arg(ctx, 2), 1024)) : "";
-    Log("Message box \"%s\": %s", title.c_str(), text.c_str());
-    uint32_t focus = Arg(ctx, 5), resultPtr = Arg(ctx, 7);
-    Ret(ctx, RunDialog("XamShowMessageBoxUIEx", Arg(ctx, 8), [focus, resultPtr] {
-        if (resultPtr)
-            St32(resultPtr, focus);
-        return ERROR_SUCCESS;
-    }));
+    auto wide = [](uint32_t p, size_t n) { return p ? ReadWideCString(p, n) : std::u16string(); };
+    uint32_t count = Arg(ctx, 3), buttons = Arg(ctx, 4), focus = Arg(ctx, 5), resultPtr = Arg(ctx, 7), ov = Arg(ctx, 8);
+    textentry::Request r;
+    r.id = ov;
+    r.title = wide(Arg(ctx, 1), 256);
+    r.description = wide(Arg(ctx, 2), 1024);
+    for (uint32_t i = 0; buttons && i < count && i < 3; i++)   // the console allows three
+        r.buttons.push_back(wide(Ld32(buttons + i * 4), 128));
+    r.focus = focus < r.buttons.size() ? int(focus) : 0;
+    std::string names;
+    for (auto& b : r.buttons)
+        names += (names.empty() ? "[" : " [") + Narrow(b) + "]";
+    Log("%s: \"%s\": %s %s, button %u lit", name, Narrow(r.title).c_str(), Narrow(r.description).c_str(), names.c_str(), focus);
+    if (!ov || r.buttons.empty())   // the caller waits for the answer here: it can't be asked
+        return Ret(ctx, RunDialog(name, ov, [focus, resultPtr] {
+            if (resultPtr)
+                St32(resultPtr, focus);
+            return ERROR_SUCCESS;
+        }));
+    uint64_t number = StartRequest(ov);
+    r.chosen = [ov, number, resultPtr](int button) {
+        Log("Message box: button %d chosen", button);
+        FinishRequest(ov, number, [&]() -> uint32_t {
+            if (button < 0)
+                return ERROR_CANCELLED;
+            if (resultPtr)
+                St32(resultPtr, uint32_t(button));
+            return ERROR_SUCCESS;
+        });
+        BroadcastNotification(XN_SYS_UI, 0);
+    };
+    BroadcastNotification(XN_SYS_UI, 1);
+    textentry::Open(std::move(r));
+    Ret(ctx, ERROR_IO_PENDING);
 }
-
-// XamShowMessageBoxUI: the same arguments as the Ex form.
-GUEST_IMPORT(XamShowMessageBoxUI)
-{
-    std::string title = Arg(ctx, 1) ? Narrow(ReadWideCString(Arg(ctx, 1), 256)) : "";
-    std::string text = Arg(ctx, 2) ? Narrow(ReadWideCString(Arg(ctx, 2), 1024)) : "";
-    Log("Message box \"%s\": %s", title.c_str(), text.c_str());
-    uint32_t focus = Arg(ctx, 5), resultPtr = Arg(ctx, 7);
-    Ret(ctx, RunDialog("XamShowMessageBoxUI", Arg(ctx, 8), [focus, resultPtr] {
-        if (resultPtr)
-            St32(resultPtr, focus);
-        return ERROR_SUCCESS;
-    }));
-}
+GUEST_IMPORT(XamShowMessageBoxUI) { MessageBox(ctx, "XamShowMessageBoxUI"); }
+GUEST_IMPORT(XamShowMessageBoxUIEx) { MessageBox(ctx, "XamShowMessageBoxUIEx"); }   // the same arguments first
 
 // Guide screens the title can open: there is no guide, report them as closed again.
 static void NoGuide(PPCContext& ctx, const char* name)

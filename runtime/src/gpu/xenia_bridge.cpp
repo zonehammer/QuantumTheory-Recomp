@@ -26,7 +26,7 @@
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
-#define STBI_ONLY_JPEG   // (the splash picture)
+#define STBI_ONLY_JPEG
 #define STBI_NO_STDIO
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_STATIC
@@ -489,75 +489,6 @@ namespace
         return raw;
     }
 
-    // The splash picture (splash.jpg next to the exe): faded in from black, held,
-    // faded out, then the black lifts off the game - 4.5 s from the first frame
-    // the window shows, while the game starts behind it (UI thread only).
-    std::string s_splashPath;
-    std::unique_ptr<xe::ui::ImmediateTexture> s_splash;
-    int s_splashW = 0, s_splashH = 0;
-    bool s_splashDone = true;
-    std::chrono::steady_clock::time_point s_splashStart;
-    bool s_splashStarted = false;
-    constexpr float kSplashIn = 0.8f, kSplashHold = 2.6f, kSplashOut = 0.8f, kSplashLift = 0.3f;
-
-    void LoadSplash()
-    {
-        if (s_splashPath.empty() || !s_immediateDrawer)
-            return;
-        int n = 0;
-        std::ifstream f(std::filesystem::u8path(s_splashPath), std::ios::binary);
-        std::vector<uint8_t> file((std::istreambuf_iterator<char>(f)), std::istreambuf_iterator<char>());
-        if (stbi_uc* rgba = file.empty() ? nullptr
-                                         : stbi_load_from_memory(file.data(), int(file.size()), &s_splashW, &s_splashH, &n, 4))
-        {
-            s_splash = s_immediateDrawer->CreateTexture(uint32_t(s_splashW), uint32_t(s_splashH),
-                                                       xe::ui::ImmediateTextureFilter::kLinear, false, rgba);
-            stbi_image_free(rgba);
-        }
-        s_splashDone = !s_splash;
-        char text[400];
-        std::snprintf(text, sizeof(text), "Renderer: splash picture %s (%dx%d)%s", s_splashPath.c_str(), s_splashW, s_splashH,
-                      s_splash ? "" : " - couldn't be read, not shown");
-        qt::renderer_host::Log(text);
-    }
-
-    bool SplashActive() { return !s_splashDone; }
-
-    void DrawSplash(ImGuiIO& io)
-    {
-        if (s_splashDone)
-            return;
-        auto now = std::chrono::steady_clock::now();
-        if (!s_splashStarted)
-        {
-            s_splashStarted = true;
-            s_splashStart = now;
-        }
-        float t = std::chrono::duration<float>(now - s_splashStart).count();
-        const float out = kSplashIn + kSplashHold, black = out + kSplashOut;
-        if (t >= black + kSplashLift)
-        {
-            s_splashDone = true;
-            s_splash.reset();
-            qt::renderer_host::Log("Renderer: splash picture done");
-            return;
-        }
-        float picture = t < kSplashIn ? t / kSplashIn : t < out ? 1.0f : t < black ? 1.0f - (t - out) / kSplashOut : 0.0f;
-        float backdrop = t < black ? 1.0f : 1.0f - (t - black) / kSplashLift;
-        picture = picture * picture * (3 - 2 * picture);   // eased
-        ImDrawList* dl = ImGui::GetForegroundDrawList();
-        const ImVec2 size = io.DisplaySize;
-        dl->AddRectFilled(ImVec2(0, 0), size, IM_COL32(0, 0, 0, int(backdrop * 255 + 0.5f)));
-        if (picture > 0 && s_splash && s_splashW > 0 && s_splashH > 0)
-        {
-            // The whole picture, as large as fits, centred.
-            float k = std::min(size.x / s_splashW, size.y / s_splashH);
-            ImVec2 wh(s_splashW * k, s_splashH * k), p0((size.x - wh.x) * 0.5f, (size.y - wh.y) * 0.5f);
-            dl->AddImage(reinterpret_cast<ImTextureID>(s_splash.get()), p0, ImVec2(p0.x + wh.x, p0.y + wh.y), ImVec2(0, 0),
-                         ImVec2(1, 1), IM_COL32(255, 255, 255, int(picture * 255 + 0.5f)));
-        }
-    }
-
     bool PopupPending()
     {
         return s_popupActive || (qt::options::AchievementPopups() && qt::achievements::HasPopup());
@@ -610,7 +541,6 @@ namespace
                 io.FontDefault = s_fontRegular;
 
             UpdateFps();
-            DrawSplash(io);
             if (qt::options::ShowFps())
             {
                 ImGui::SetNextWindowPos(ImVec2(8 * scale, 8 * scale));
@@ -628,7 +558,11 @@ namespace
             if (qt::textentry::Active())
             {
                 FeedPad(io, false);
-                DrawTextEntry(io, scale);
+                qt::textentry::Request r;
+                if (qt::textentry::Current(r) && !r.buttons.empty())
+                    DrawMessageBox(io, scale, r);
+                else
+                    DrawTextEntry(io, scale);
             }
             else if (s_overlayOpen)
             {
@@ -650,7 +584,6 @@ namespace
                             v.col = qt::factions::Map(v.col);
 
             if (!qt::textentry::Active() && !s_overlayOpen && !qt::options::ShowFps() && !PopupPending() && s_quitHold < 0 &&
-                !SplashActive() &&
                 !qt::photo::Active() && qt::photo::Toast().empty())
                 Close();
         }
@@ -1684,6 +1617,91 @@ namespace
             dl->PopClipRect();
         }
 
+        static std::string Utf8(const std::u16string& s)
+        {
+            std::string o;
+            for (char16_t c : s)
+            {
+                char b[5] = {};
+                ImTextCharToUtf8(b, c);
+                o += b;
+            }
+            return o;
+        }
+
+        // The console's message box (XamShowMessageBoxUI): the game's own words and buttons.
+        // Up / down (or left / right) and A, the arrow keys and Enter, or the mouse; B or Esc
+        // backs out.
+        static void DrawMessageBox(ImGuiIO& io, float scale, const qt::textentry::Request& r)
+        {
+            static uint32_t s_serial = 0;
+            static int s_lit = 0;
+            const int count = int(r.buttons.size());
+            int step = 0, chosen = -2;   // -2 = not yet, -1 = backed out
+            if (s_serial != r.serial)
+            {
+                s_serial = r.serial;
+                s_lit = std::clamp(r.focus, 0, count - 1);
+                s_entryArmed = false;   // the press that opened it doesn't answer it
+                s_entryPressed = 0;
+                io.InputQueueCharacters.resize(0);
+                qt::renderer_host::Log("Message box on screen");
+            }
+            else
+            {
+                for (int key : { ImGuiKey_GamepadDpadDown, ImGuiKey_GamepadDpadRight, ImGuiKey_DownArrow, ImGuiKey_RightArrow })
+                    step += ImGui::IsKeyPressed(ImGuiKey(key), false);
+                for (int key : { ImGuiKey_GamepadDpadUp, ImGuiKey_GamepadDpadLeft, ImGuiKey_UpArrow, ImGuiKey_LeftArrow })
+                    step -= ImGui::IsKeyPressed(ImGuiKey(key), false);
+                s_lit = std::clamp(s_lit + step, 0, count - 1);
+                for (ImWchar c : io.InputQueueCharacters)
+                    chosen = c == 13 ? s_lit : c == 27 ? -1 : chosen;
+                if (s_entryPressed & 0x1010) chosen = s_lit;   // A or Start
+                if (s_entryPressed & 0x2000) chosen = -1;      // B
+            }
+
+            ImGuiStyle saved = ImGui::GetStyle();
+            ApplyStyle(scale);
+            ImGui::GetStyle().WindowBorderSize = 0;
+            const float em = ImGui::GetFontSize(), pad = em * 1.5f, width = em * 30, row = em * 2.2f;
+            const std::string title = Utf8(r.title), text = Utf8(r.description);
+            const float textH = Measure(ImGui::GetFont(), em, text.c_str(), width - pad * 2).y;
+            const ImVec2 size(width, em * 2.9f + pad + textH + pad + count * row + pad * 0.5f);
+            ImGui::SetNextWindowPos(ImVec2((io.DisplaySize.x - size.x) * 0.5f, (io.DisplaySize.y - size.y) * 0.5f));
+            ImGui::SetNextWindowSize(size);
+            ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+            ImGui::Begin("##messagebox", nullptr, ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings);
+            ImGui::PopStyleVar();
+            ImDrawList* dl = ImGui::GetWindowDrawList();
+            const ImVec2 wp = ImGui::GetWindowPos(), we(wp.x + size.x, wp.y + size.y);
+            dl->AddRectFilled(wp, we, IM_COL32(16, 17, 20, 255));
+            dl->AddRectFilled(wp, ImVec2(we.x, wp.y + em * 2.9f), IM_COL32(5, 6, 8, 255));
+            dl->AddLine(ImVec2(wp.x, wp.y + em * 2.9f), ImVec2(we.x, wp.y + em * 2.9f), kTeal, std::max(1.0f, em / 9));
+            dl->AddText(TitleFont(), em * 1.4f, ImVec2(wp.x + pad, wp.y + em * 0.7f), kWhite, title.empty() ? "Quantum Theory" : title.c_str());
+            dl->AddText(ImGui::GetFont(), em, ImVec2(wp.x + pad, wp.y + em * 2.9f + pad), kWhite, text.c_str(), nullptr, width - pad * 2);
+            ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);   // the lit button is kept here, not by ImGui
+            for (int i = 0; i < count; i++)
+            {
+                const ImVec2 lo(wp.x + pad, wp.y + em * 2.9f + pad * 2 + textH + i * row), hi(we.x - pad, lo.y + row - em * 0.35f);
+                ImGui::SetCursorScreenPos(lo);
+                ImGui::PushID(i);
+                if (ImGui::InvisibleButton("##button", ImVec2(hi.x - lo.x, hi.y - lo.y)))
+                    chosen = i;
+                if (ImGui::IsItemHovered() && (io.MouseDelta.x || io.MouseDelta.y))
+                    s_lit = i;
+                ImGui::PopID();
+                const bool lit = i == s_lit;
+                dl->AddRectFilled(lo, hi, lit ? Fade(kTeal, 0.75f) : IM_COL32(38, 40, 46, 255));
+                dl->AddRectFilled(lo, ImVec2(lo.x + em * 0.25f, hi.y), lit ? kTealLit : Fade(kTeal, 0.5f));
+                dl->AddText(ImVec2(lo.x + em, (lo.y + hi.y - em) * 0.5f), lit ? kWhite : kGrey, Utf8(r.buttons[i]).c_str());
+            }
+            ImGui::PopItemFlag();
+            ImGui::End();
+            ImGui::GetStyle() = saved;
+            if (chosen > -2)
+                qt::textentry::Choose(r.id, chosen);
+        }
+
         // The console's keyboard (XamShowKeyboardUI), in the F1 menu's style: typed on a
         // real keyboard, or picked with a controller or the mouse.
         static void DrawTextEntry(ImGuiIO& io, float scale)
@@ -1704,16 +1722,6 @@ namespace
                 s_entryPressed = 0;
                 io.InputQueueCharacters.resize(0);
             }
-            auto narrow = [](const std::u16string& s) {
-                std::string o;
-                for (char16_t c : s)
-                {
-                    char b[5] = {};
-                    ImTextCharToUtf8(b, c);
-                    o += b;
-                }
-                return o;
-            };
             auto add = [&](char16_t c) {
                 if (s_text.size() < r.maxLength)
                     s_text += c;
@@ -1752,16 +1760,16 @@ namespace
                                         IM_COL32(30, 33, 34, 255), IM_COL32(30, 33, 34, 255));   // as the F1 menu's page
             dl->AddRectFilled(wp, ImVec2(we.x, wp.y + em * 2.9f), IM_COL32(4, 6, 8, 255));
             dl->AddLine(ImVec2(wp.x, wp.y + em * 2.9f), ImVec2(we.x, wp.y + em * 2.9f), kTeal, std::max(1.0f, em / 9));
-            std::string title = narrow(r.title);
+            std::string title = Utf8(r.title);
             Spaced(dl, TitleFont(), em * 1.5f, ImVec2(wp.x + em * 1.5f, wp.y + em * 0.7f), kWhite,
                    title.empty() ? "ENTER TEXT" : Upper(title.c_str()).c_str(), em * 0.06f);
-            std::string description = narrow(r.description);
+            std::string description = Utf8(r.description);
             dl->AddText(ImGui::GetFont(), em * 0.95f, ImVec2(wp.x + em * 1.5f, wp.y + em * 3.5f), kGrey, description.c_str(), nullptr, em * 30);
             // What has been typed, and how much fits.
             ImVec2 a(wp.x + em * 1.5f, wp.y + em * 5.9f), b(we.x - em * 1.5f, wp.y + em * 8.0f);
             dl->AddRectFilled(a, b, IM_COL32(30, 42, 46, 255));
             dl->AddLine(ImVec2(a.x, b.y), b, kTeal, std::max(1.0f, em / 9));
-            std::string text = narrow(s_text);
+            std::string text = Utf8(s_text);
             dl->PushClipRect(a, b, true);
             float tw = Measure(ImGui::GetFont(), em * 1.25f, text.c_str()).x, room = b.x - a.x - em * 5;
             float tx = a.x + em * 0.6f - std::max(0.0f, tw - room);
@@ -2908,7 +2916,6 @@ namespace
         if (!s_imgui)
             return;
         if (!s_overlay && (qt::textentry::Active() || s_overlayOpen || qt::options::ShowFps() || PopupPending() || s_quitHold >= 0 ||
-                           SplashActive() ||
                            qt::photo::Active() || !qt::photo::Toast().empty()))
             s_overlay = new OverlayDialog(s_imgui.get());
     }
@@ -2928,7 +2935,6 @@ namespace
         LoadOverlayFonts(s_imgui->GetIO());   // before the font texture is built
         s_imgui->SetPresenterAndImmediateDrawer(presenter, s_immediateDrawer.get());
         ApplyPostProcessing();
-        LoadSplash();
         if (qt::options::Fullscreen())
             s_window->app->CallInUIThreadDeferred([] { s_window->window->SetFullscreen(true); });
         UpdateOverlay();
@@ -3251,7 +3257,6 @@ namespace qt::renderer
 
     std::string s_shaderCacheRoot;
     void SetShaderCacheRoot(const std::string& path) { s_shaderCacheRoot = path; }
-    void SetSplashPicture(const std::string& path) { s_splashPath = path; }
 
     bool Start(uint8_t* membase, uint32_t titleId)
     {

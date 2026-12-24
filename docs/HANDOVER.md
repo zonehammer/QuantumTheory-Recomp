@@ -46,5 +46,5 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 ## Pictures
 
-`launcher/game.ico`, `launcher/launcher_banner.png`, `launcher/splash.jpg` and `docs/banner.jpg` are the user's own
+`launcher/game.ico`, `launcher/launcher_banner.png` and `docs/banner.jpg` are the user's own
 pictures (icon 03, artwork 03, artwork 04, artwork 03).
