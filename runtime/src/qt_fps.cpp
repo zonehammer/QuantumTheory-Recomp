@@ -134,11 +134,51 @@ PPC_FUNC(sub_8224A0E0)
     }
 }
 
+// Skip intro movies: the logos at startup are one movie (S_0000, 6 seconds), and no button
+// ends it. Its own thread (sub_82287610) plays it over the loading, by a state: 1 = opened,
+// 2 = playing, 3 = over. The main loop shows the title screen once it is over, so at
+// "playing" this does what that thread does after the last picture: it asks the movie to
+// close itself (+40, done by its next update) and sets the state to "over".
+// It waits for the movie's first picture (+64), so it never closes a half-opened one.
+namespace
+{
+    void SkipLogoMovie(uint8_t* base, uint32_t movie)
+    {
+        constexpr uint32_t kLogoMovie = 0x825A153C, kLogoState = 0x825A1540;
+        static std::atomic<bool> done{ false };
+        if (done || !movie || PPC_LOAD_U32(kLogoMovie) != movie || PPC_LOAD_U32(kLogoState) != 2)
+            return;
+        if (!qt::options::SkipIntro())
+        {
+            done = true;
+            qt::Log("Skip intro: off, the logo movie plays");
+            return;
+        }
+        uint32_t player = PPC_LOAD_U32(movie + 100);
+        if (!player || !PPC_LOAD_U32(movie + 64))
+            return;
+        done = true;
+        uint32_t stream = PPC_LOAD_U32(player);
+        if (stream && PPC_LOAD_U32(stream))
+        {
+            uint32_t playing = PPC_LOAD_U32(stream + 68);
+            if (playing == 2 || playing == 3)
+                PPC_STORE_U32(stream + 68, 4);
+        }
+        PPC_STORE_U32(movie + 48, 0);
+        PPC_STORE_U32(movie + 40, 1);
+        PPC_STORE_U32(kLogoState, 3);
+        qt::Log("Skip intro: logo movie ended at its first picture");
+    }
+}
+
 // A movie's update; f1 = the step for its fades.
 PPC_FUNC(sub_822E85A8)
 {
     if (ctx.f1.f64 == 1.0 && AboveThirty())   // the loading screen's thread
         ctx.f1.f64 = double(float(30.0 / qt::options::Fps()));
+    uint32_t movie = ctx.r3.u32;
     __imp__sub_822E85A8(ctx, base);
+    SkipLogoMovie(base, movie);
 }
 #endif

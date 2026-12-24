@@ -73,6 +73,7 @@ The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / rig
 never less than 1.0 unless in slow motion: twice the speed at 60 FPS (played 24 Dec 2026). `qt_fps.cpp` removes
 that floor above 30 FPS and times slow motion and the loading movie's fades in real frames. Its log lines start
 "Game speed:"; "Game clock: 100%" in the performance log is the right speed (99.75% at 120 FPS on 24 Dec 2026).
+- Startup logo movie (`S_0000*.wmv`, 6 seconds): no button ends it. Object at 825A1538, movie 825A153C, state 825A1540; `sub_82287610` plays it. `qt_fps.cpp` (`SkipLogoMovie`) ends it at its first picture when skip_intro is on (not played yet).
 
 ## The title screen's message box
 
