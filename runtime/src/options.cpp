@@ -264,7 +264,7 @@ namespace qt::options
 #endif
         std::fprintf(f, "god_mode = %d\n", s_godMode.load());
         std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
-#if GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3   // the launcher's key
+#if GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3 || GAME_QT   // the launcher's key
         std::fprintf(f, "# field_of_view: horizontal field of view in degrees at 16:9, %d-%d (%d = the game's own)\n", kMinCameraFov, kMaxCameraFov, kGameCameraFov);
         std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
 #else
@@ -322,7 +322,7 @@ namespace qt::options
         std::fprintf(f, "# mouse_direct: 1 = the mouse turns the camera by how far it moves (no stick speed limit); 0 = the mouse acts as a stick\n");
         std::fprintf(f, "mouse_direct = %d\n", s_mouseDirect.load());
 #endif
-#if GAME_WET || GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2
+#if GAME_WET || GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT
         std::fprintf(f, "# mouse_native: 1 = the mouse turns the third-person camera directly (native mouse look); 0 = through the right stick\n");
         std::fprintf(f, "mouse_native = %d\n", s_mouseNative.load());
 #endif
@@ -628,7 +628,7 @@ namespace qt::options
                 else if (!std::strcmp(key, "one_hit_kills")) s_oneHitKills = value != 0;
                 else if (!std::strcmp(key, "infinite_tequila")) s_infiniteTequila = value != 0;
                 else if (!std::strcmp(key, "fast_bombs")) s_fastBombs = value != 0;
-#if GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3
+#if GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3 || GAME_QT
                 else if (!std::strcmp(key, "field_of_view")) s_cameraFov = Clamp(value, kMinCameraFov, kMaxCameraFov);
 #else
                 else if (!std::strcmp(key, "camera_fov")) s_cameraFov = Clamp(value, kMinCameraFov, kMaxCameraFov);
@@ -663,8 +663,8 @@ namespace qt::options
         // mouse look would take the mouse away from the right stick with no
         // hook to give it to.
         s_mouseDirect = false;
-#if !(GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2)
-        s_mouseNative = false;   // Dark Sector: ds_mouselook.cpp; Fracture: mouselook.cpp; Lost Planet 2: lp2_mouselook.cpp
+#if !(GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT)
+        s_mouseNative = false;   // Dark Sector: ds_mouselook.cpp; Fracture: mouselook.cpp; Lost Planet 2: lp2_mouselook.cpp; Quantum Theory: qt_camera.cpp
 #endif
         s_musicMode = 0;
 #if !GAME_FR

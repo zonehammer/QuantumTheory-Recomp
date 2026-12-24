@@ -542,12 +542,10 @@ namespace
         s_ini.Set("screen_filter", kFilterIds[std::clamp(Selected(kScreenFilter), 0, int(std::size(kFilterIds)) - 1)]);
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
 #endif
-#if !GAME_QT
         s_ini.Set("field_of_view", Pos(kFov));
-#endif
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
-#if GAME_LP2
+#if GAME_LP2 || GAME_QT
         s_ini.Set("mouse_native", Checked(kMouseNative));
 #endif
         s_ini.Set("vibration", Checked(kVibration));
@@ -1448,8 +1446,11 @@ namespace
         Check(kFullscreen, L"Fullscreen", ini.Get("fullscreen", 0) != 0, L"Fills the screen. F11 does the same in the game.");
         Combo(kResolution, L"Resolution", { L"720p (original)", L"1440p", L"2160p (4K)" }, clampIni("resolution_scale", 1, 1, 3) - 1,
               L"The game renders at this resolution.");
-#if !GAME_QT   // nothing in this game follows it yet
         // As options.h (kGameCameraFov, kMinCameraFov, kMaxCameraFov).
+#if GAME_QT
+        Slider(kFov, L"Field of view", 60, 110, clampIni("field_of_view", 81, 60, 110), L"\u00B0",
+               L"Horizontal, in degrees at 16:9. 81 is the game's own; aiming still zooms in, and cutscenes keep their framing.");
+#else
         Slider(kFov, L"Field of view", 50, 110, clampIni("field_of_view", 59, 50, 110), L"\u00B0",
                L"Horizontal, in degrees at 16:9 (wider screens see more at the sides). 59 is the game's own.");
 #endif
@@ -1516,7 +1517,7 @@ namespace
         Check(kMouseAim, L"Mouse aim", ini.Get("mouse_aim", 1) != 0, L"Play with WASD and the mouse: the mouse turns the camera and aims.");
         Slider(kSensitivity, L"Mouse sensitivity", 1, 200, ini.Get("mouse_sensitivity", 50), L"", L"How far the camera turns when the mouse moves.");
         Check(kInvertY, L"Invert mouse Y", ini.Get("mouse_invert_y", 0) != 0, L"Moving the mouse up looks down.");
-#if GAME_LP2
+#if GAME_LP2 || GAME_QT
         Check(kMouseNative, L"Native mouse look", ini.Get("mouse_native", 1) != 0,
               L"The mouse turns the camera directly by an angle. Off: the mouse acts as the right stick.");
 #endif

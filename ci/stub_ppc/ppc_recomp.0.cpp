@@ -668,7 +668,16 @@ PPC_FUNC_IMPL(__imp__sub_828E9CA8) {
 	PPC_FUNC_PROLOGUE();
 }
 
-// Overridden by qt_fps.cpp.
+// Overridden by qt_fps.cpp and qt_camera.cpp.
+PPC_FUNC_IMPL(__imp__sub_821C07A8) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_821C6478) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_8223EE30) {
+	PPC_FUNC_PROLOGUE();
+}
 PPC_FUNC_IMPL(__imp__sub_8224A0E0) {
 	PPC_FUNC_PROLOGUE();
 }

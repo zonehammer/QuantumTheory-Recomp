@@ -41,17 +41,23 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 ## Not checked yet
 
-- `qt_fps.cpp` (game speed above 30 FPS) compiles but has not been played yet.
-- Field of view, direct mouse look, cheats and the game's own button prompts have no Quantum Theory hooks yet.
-  The launcher hides the field of view slider until there is one. F7 in the game runs the camera finder
-  (`camscan.cpp`), then the projection finder: `camscan.txt`, `projscan.txt`; resolve the exe offsets with the map.
+- `qt_camera.cpp` (field of view and native mouse aim) compiles but has not been played yet.
+- Cheats and the game's own button prompts have no Quantum Theory hooks yet.
+
+## The camera
+
+Found with F7 (`camscan.cpp`: camera finder, then projection finder; resolve the exe offsets with the map).
+The camera on screen is at [0x825A1344]: +2548 eye, +2560 look-at, +2608 vertical angle (radians), +2612 aspect,
++2616 near, +2620 far, +4304 mode (10 and 11: scenes). `sub_8223EE30` builds view, projection and culling from it.
+The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / right against the body (left positive),
++3320 state, +3356 stance, +3332 aiming. `sub_821C6478(player, angles)` adds to them; `sub_821C07A8` applies the limits.
 
 ## How the game times itself
 
 `sub_8224A940` returns each frame's step in 30 FPS frames, from the real time of the last frame (0x825A14F4), but
 never less than 1.0 unless in slow motion: twice the speed at 60 FPS (played 24 Dec 2026). `qt_fps.cpp` removes
 that floor above 30 FPS and times slow motion and the loading movie's fades in real frames. Its log lines start
-"Game speed:"; "Game clock: 100%" in the performance log is the right speed.
+"Game speed:"; "Game clock: 100%" in the performance log is the right speed (99.75% at 120 FPS on 24 Dec 2026).
 
 ## The title screen's message box
 

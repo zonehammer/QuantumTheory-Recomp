@@ -2089,11 +2089,13 @@ namespace
                     qt::options::SetFov(pick);
             }
 #endif
-#if GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3
+#if GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3 || GAME_QT
             {
                 int fov = qt::options::CameraFov(), pick = fov;
 #if GAME_DWG3
                 Row("Field of view", "Horizontal, in degrees at 16:9 (wider screens see more at the sides). 59 is the game's own.");
+#elif GAME_QT
+                Row("Field of view", "Horizontal, in degrees at 16:9. 81 is the game's own; aiming still zooms in, and cutscenes keep their framing.");
 #elif GAME_LP2
                 Row("Field of view", "Horizontal, in degrees at 16:9. 73 is the game's own; aiming still zooms in, and cutscenes keep their framing.");
 #elif GAME_JWSH
@@ -2438,7 +2440,7 @@ namespace
                 bool invert = qt::options::MouseInvertY();
                 if (RowCheck("Invert mouse Y", &invert, "Moving the mouse up looks down."))
                     qt::options::SetMouseInvertY(invert);
-#if GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2
+#if GAME_DS || GAME_FR || GAME_JWSH || GAME_LP2 || GAME_QT
                 bool native = qt::options::MouseNative();
                 if (RowCheck("Native mouse look", &native,
                              "The mouse turns the camera directly by an angle (no stick dead zone, acceleration or "
