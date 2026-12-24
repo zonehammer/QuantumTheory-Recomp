@@ -9,6 +9,8 @@ Proton: the recompiler is built for Linux (with clang, or $CC / $CXX), the
 game is cross-compiled with llvm-mingw (--llvm-mingw, $LLVM_MINGW or on PATH).
 tools/setup_linux.py downloads everything and runs this.
 
+Everything it prints is also saved in build.log.
+
 Steps (each skipped when already done):
   1. check the toolchain (Clang, CMake, Ninja, Git)
   2. fetch the submodules (XenonRecomp; Xenia's GPU code for the renderer)
@@ -143,6 +145,26 @@ def config_fingerprint():
             for b in fp.read():
                 h = (h * 131 + b) & 0xFFFFFFFFFFFF
     return f"{h:012x}"
+
+
+def with_log():
+    """Run this script again with its output shown here and saved in build.log. Returns the exit code."""
+    env = dict(os.environ, QT_BUILD_LOGGED="1", PYTHONUNBUFFERED="1")
+    p = subprocess.Popen([sys.executable, os.path.abspath(__file__)] + sys.argv[1:], env=env,
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    with open(os.path.join(REPO, "build.log"), "wb") as log:
+        try:
+            while True:
+                chunk = p.stdout.read1(65536)
+                if not chunk:
+                    break
+                log.write(chunk)
+                log.flush()
+                sys.stdout.buffer.write(chunk)
+                sys.stdout.buffer.flush()
+        except KeyboardInterrupt:
+            p.terminate()
+    return p.wait()
 
 
 def main():
@@ -351,4 +373,7 @@ def main_linux(args):
 
 
 if __name__ == "__main__":
-    main()
+    if os.environ.get("QT_BUILD_LOGGED"):
+        main()
+    else:
+        sys.exit(with_log())
