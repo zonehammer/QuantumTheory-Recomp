@@ -1,0 +1,7 @@
+// QTRecomp.exe's icon; Xenia's window class loads MAINICON.
+MAINICON ICON "../launcher/game.ico"
+
+// Version info (Properties > Details).
+#define QT_VI_DESCRIPTION "Quantum Theory Recompiled"
+#define QT_VI_FILENAME    "QTRecomp.exe"
+#include "../launcher/versioninfo.rc"

@@ -1,0 +1,37 @@
+# XenonRecomp config for Quantum Theory (Xbox 360). Title ID: 544307DC.
+# Paths are relative to this file. Build the `recompile` target to run it.
+[main]
+file_path = "../game/extracted/default.xex"
+out_directory_path = "../generated/ppc"
+switch_table_file_path = "QT_switch_tables.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+# Register save/restore helpers (tools/find_helpers.py on the unpacked image; each pattern
+# matches once). The vector ones have no direct callers in this game.
+restgprlr_14_address = 0x82372600
+savegprlr_14_address = 0x823725B0
+restfpr_14_address   = 0x8237410C
+savefpr_14_address   = 0x823740C0
+restvmx_14_address   = 0x824C8A78
+savevmx_14_address   = 0x824C87E0
+restvmx_64_address   = 0x824C8B0C
+savevmx_64_address   = 0x824C8874
+
+# CRT setjmp/longjmp (MSVC CRT, same shape as Lost Planet 2's: longjmp restores from r7 and
+# sits 0x320 before setjmp). setjmp has no direct callers; longjmp has 3.
+setjmp_address  = 0x824C9030
+longjmp_address = 0x824C8D10
+
+# Functions whose branches or switch tables leave the analyser's bounds
+# (tools/fix_switch_bounds.py): filled in after the first recompile.
+functions = [
+    # (none yet)
+]
