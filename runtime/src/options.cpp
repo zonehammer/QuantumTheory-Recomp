@@ -262,6 +262,10 @@ namespace qt::options
         std::fprintf(f, "# player 2's, in split screen\n");
         std::fprintf(f, "god_mode_p2 = %d\ninfinite_sp_p2 = %d\ninfinite_boost_p2 = %d\n", s_godMode2.load(), s_infiniteSp2.load(), s_boost2.load());
 #endif
+#if GAME_QT
+        std::fprintf(f, "# cheats (work at once): god_mode = you lose no life, infinite_ammo = never reload or run out, one_hit_kills = any hit on an enemy kills\n");
+        std::fprintf(f, "one_hit_kills = %d\n", s_oneHitKills.load());
+#endif
         std::fprintf(f, "god_mode = %d\n", s_godMode.load());
         std::fprintf(f, "infinite_ammo = %d\n", s_infiniteAmmo.load());
 #if GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3 || GAME_QT   // the launcher's key

@@ -2500,6 +2500,25 @@ namespace
         }
 #endif
 
+#if GAME_QT
+        // Cheats (qt_cheats.cpp): they work at once, in the middle of a fight too.
+        void TabCheats()
+        {
+            if (!BeginRows("cheats"))
+                return;
+            bool god = qt::options::GodMode();
+            if (RowCheck("God mode", &god, "Hits take no life off you. Falling out of the level still kills."))
+                qt::options::SetGodMode(god);
+            bool ammo = qt::options::InfiniteAmmo();
+            if (RowCheck("Infinite ammo", &ammo, "Your weapons never run down or need reloading."))
+                qt::options::SetInfiniteAmmo(ammo);
+            bool kills = qt::options::OneHitKills();
+            if (RowCheck("One-hit kills", &kills, "Any hit on an enemy kills it. Turn it off if a boss fight gets stuck."))
+                qt::options::SetOneHitKills(kills);
+            EndRows();
+        }
+#endif
+
 #if GAME_DWG3
         // Cheats (qt_cheats.cpp): they work at once, in the middle of a mission too.
         void TabCheats()
@@ -2595,6 +2614,9 @@ namespace
                 { "Controls", "Controller, mouse and keyboard.", [&] { TabControls(); } },
 #if GAME_LP2
                 { "Cheats", "God mode, ammo, thermal energy and the Battle Gauge.", [&] { TabCheats(); } },
+#endif
+#if GAME_QT
+                { "Cheats", "God mode, infinite ammo and one-hit kills.", [&] { TabCheats(); } },
 #endif
 #if GAME_DWG3
                 { "Cheats", "God mode, infinite SP and infinite boost, for each player.", [&] { TabCheats(); } },

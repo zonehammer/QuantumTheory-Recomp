@@ -590,6 +590,11 @@ namespace
         s_ini.Set("god_mode_p2", Checked(kCheatGod2));
         s_ini.Set("infinite_sp_p2", Checked(kCheatGauge2));
 #endif
+#if GAME_QT
+        s_ini.Set("god_mode", Checked(kCheatGod));
+        s_ini.Set("infinite_ammo", Checked(kCheatAmmo));
+        s_ini.Set("one_hit_kills", Checked(kCheatOneHit));
+#endif
 #if GAME_JWSH
         s_ini.Set("god_mode", Checked(kCheatGod));
         s_ini.Set("one_hit_kills", Checked(kCheatOneHit));
@@ -1622,6 +1627,13 @@ namespace
               L"Your thermal energy fills up the first time you use some, and stays full.");
         Check(kCheatGauge, L"Infinite Battle Gauge", ini.Get("infinite_gauge", 0) != 0, L"Dying costs no Battle Gauge, so you can always come back.");
 
+#endif
+#if GAME_QT
+        // Cheats (qt_cheats.cpp, as the F1 menu's Cheats page).
+        AddSection(L"Cheats", L"God mode, infinite ammo and one-hit kills.");
+        Check(kCheatGod, L"God mode", ini.Get("god_mode", 0) != 0, L"Hits take no life off you. Falling out of the level still kills.");
+        Check(kCheatAmmo, L"Infinite ammo", ini.Get("infinite_ammo", 0) != 0, L"Your weapons never run down or need reloading.");
+        Check(kCheatOneHit, L"One-hit kills", ini.Get("one_hit_kills", 0) != 0, L"Any hit on an enemy kills it. Turn it off if a boss fight gets stuck.");
 #endif
 #if GAME_DWG3
         // Cheats (qt_cheats.cpp, as the F1 menu's Cheats page).

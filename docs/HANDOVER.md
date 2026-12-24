@@ -43,7 +43,8 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 - The launcher's Add DLC: no DLC package has been tried.
 - The Controls screen's picture for each prompt style (`qt_pad_picture.h`): looked at outside the game only.
-- Cheats have no Quantum Theory hooks yet.
+- Cheats (`qt_cheats.cpp`): god mode, infinite ammo, one-hit kills; written from the code, not played yet. Mounted guns
+  and thrown weapons aren't covered.
 
 ## The game's packs and button icons
 
@@ -58,6 +59,12 @@ controller or a key applies at once.
 
 The Controls screen's picture (`padconfig_parts.gsr`, 512x512) holds the controller and the lines to the words round
 it; the words are separate. `qt_pad_picture.h` draws the whole texture again: the lines' outer ends must stay where they are.
+
+## The game's script functions
+
+About 980 of the game's functions are given to its Lua scripts by name in sub_821CC6B8, sub_82270ED0 and sub_822810F8
+(name and address stored side by side), such as exp_set_invincible = sub_8227C308 and exp_set_bullet_full =
+sub_8227CBC0. Look a feature up there first: the function shows the fields it uses.
 
 ## The camera
 
