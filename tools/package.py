@@ -76,7 +76,7 @@ up-to-date graphics driver.
 
 Controls
 --------
-Controllers: Xbox, PlayStation 4/5 (USB or Bluetooth), Switch Pro and others.
+Controllers: XInput, PlayStation 4/5 (USB or Bluetooth), Switch Pro and others.
 PlayStation buttons map by position: Cross = A, Circle = B, Square = X,
 Triangle = Y, Options = Start, Share/Create or touchpad click = Back.
 

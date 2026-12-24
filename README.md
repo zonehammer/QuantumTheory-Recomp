@@ -44,12 +44,12 @@ Taken with F12 at 1440p, with a field of view of 110 degrees.
 | **Crosshair** | 25 to 150% of its own size |
 | **V-Sync and pacing** | Each frame is shown for the same number of screen refreshes when the frame rate divides evenly into your monitor's; V-Sync can be switched while you play |
 | **Mouse aim** | The mouse turns the camera directly, not through a pretend stick; or play with WASD and your own key bindings |
-| **Button prompts** | Xbox, PlayStation or keyboard / mouse, in the menus, the HUD, the tutorials and the Controls screen, with a picture of the matching controller or your own keys; picked automatically or by you |
+| **Button prompts** | A B X Y, PlayStation or keyboard / mouse, in the menus, the HUD, the tutorials and the Controls screen, with a picture of the matching controller or your own keys; picked automatically or by you |
 | **Picture** | FXAA and SMAA, AMD FSR and CAS, NVIDIA NIS, 16x texture filtering, brightness, contrast, gamma, colour and screen filters |
 | **Controls** | Controllers with adjustable stick dead zones, vibration, and a controller test |
 | **Cheats** | God mode, infinite ammo and one-hit kills, all off unless you turn them on |
 | **Launcher and F1 menu** | In the game's own style; both work with a controller (Back + Start opens the F1 menu) |
-| **DLC** | Adds your own downloadable content from your Xbox 360's package files |
+| **DLC** | Adds your own downloadable content from your console's package files |
 | **Saves** | Backed up when you start the game; import them from Xenia or another PC |
 | **Languages** | English, German, French, Spanish and Italian |
 

@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <cstdio>
+#include "game.h"
 #include "module.h"
 #include "kernel/kernel.h"
 
@@ -7,6 +8,10 @@
 #include <fstream>
 #include <image.h>
 #include <xex.h>
+
+#if GAME_QT
+namespace qt::text { void ReplaceMessages(uint8_t* image, uint32_t base, uint32_t size); }   // qt_text.cpp
+#endif
 
 namespace qt
 {
@@ -106,6 +111,9 @@ namespace qt
         Log("Loader: mapping image");
         g_mem.Commit(PPC_IMAGE_BASE, PPC_IMAGE_SIZE);
         std::memcpy(HostPtr(PPC_IMAGE_BASE), image.data.get(), image.size);
+#if GAME_QT
+        text::ReplaceMessages(static_cast<uint8_t*>(HostPtr(PPC_IMAGE_BASE)), uint32_t(PPC_IMAGE_BASE), uint32_t(image.size));
+#endif
 
         Log("Loader: building function table");
         uint32_t tableBase = uint32_t(PPC_IMAGE_BASE + PPC_IMAGE_SIZE);

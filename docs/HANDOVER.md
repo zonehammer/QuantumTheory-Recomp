@@ -44,6 +44,9 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 - The launcher's Add DLC: no DLC package has been tried.
 - "black frame" lines in the log (27 in a 470 s run on 24 Dec 2026, none reported by the player): the detector reads 9
   points, so a dark scene can set it off. The line now gives the brightest of them: 0 is a truly black frame.
+- The game's own messages say "controller" and "online" instead of the console's names (`qt_text.cpp`, 41 strings in memory),
+  and so do the F1 menu and the launcher (player's wish, as in Gundam 3). Only what tells people which disc they need
+  still names the console: README, Setup, the package's text.
 - `N_meat_01` and `N_blood05` (effect models) are asked for but aren't among the disc's files; the game carries on.
 - Cheats (`qt_cheats.cpp`): god mode, infinite ammo, one-hit kills; all three played 24 Dec 2026. Mounted guns
   and thrown weapons aren't covered.

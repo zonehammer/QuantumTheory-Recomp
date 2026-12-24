@@ -911,10 +911,10 @@ namespace
         std::vector<wchar_t> buffer(32768, L'\0');
         OPENFILENAMEW ofn{ sizeof(ofn) };
         ofn.hwndOwner = s_window;
-        ofn.lpstrFilter = L"Xbox 360 DLC packages (all files)\0*.*\0";
+        ofn.lpstrFilter = L"DLC packages (all files)\0*.*\0";
         ofn.lpstrFile = buffer.data();
         ofn.nMaxFile = DWORD(buffer.size());
-        ofn.lpstrTitle = L"Your Quantum Theory DLC packages (from your Xbox 360's Content folder)";
+        ofn.lpstrTitle = L"Your Quantum Theory DLC packages (from your console's Content folder)";
         ofn.Flags = OFN_FILEMUSTEXIST | OFN_PATHMUSTEXIST | OFN_ALLOWMULTISELECT | OFN_EXPLORER;
         if (!GetOpenFileNameW(&ofn))
             return;
@@ -1406,7 +1406,7 @@ namespace
                     if (g.wButtons & b.bit) pressed += std::wstring(pressed.empty() ? L"" : L" ") + b.name;
                 wchar_t line[400];
                 std::swprintf(line, 400,
-                              L"Xbox controller %lu\r\n   Left stick %+5.2f %+5.2f    Right stick %+5.2f %+5.2f\r\n"
+                              L"Controller %lu\r\n   Left stick %+5.2f %+5.2f    Right stick %+5.2f %+5.2f\r\n"
                               L"   Triggers  LT %3d%%  RT %3d%%\r\n   Buttons: %ls\r\n\r\n",
                               i + 1, g.sThumbLX / 32767.0, g.sThumbLY / 32767.0, g.sThumbRX / 32767.0,
                               g.sThumbRY / 32767.0, g.bLeftTrigger * 100 / 255, g.bRightTrigger * 100 / 255,
@@ -1441,7 +1441,7 @@ namespace
         if (!any)
             out = L"No controller found. Connect one (USB or Bluetooth) - it shows up here within a second.";
         else
-            out += L"The game reads PlayStation and other controllers through SDL, with the Xbox layout.";
+            out += L"The game reads PlayStation and other controllers through SDL, with the A B X Y layout.";
         return out;
     }
 
@@ -1520,7 +1520,7 @@ namespace
         Combo(kVoices, L"Voices", { L"As set in the game", L"English", L"Japanese" }, clampIni("voices", 0, 0, 2),
               L"Missions and movies. Both are on your disc. The game's own setting is Audio Language, in its options.");
 #endif
-        Combo(kPrompts, L"Button prompts", { L"Automatic", L"Xbox", L"PlayStation", L"Keyboard / mouse" }, clampIni("button_prompts", 0, 0, 3),
+        Combo(kPrompts, L"Button prompts", { L"Automatic", L"A B X Y", L"PlayStation", L"Keyboard / mouse" }, clampIni("button_prompts", 0, 0, 3),
               L"The buttons shown in the game, its tutorials and the F1 menu. Automatic follows what you play with.");
         Check(kShowFps, L"FPS counter", ini.Get("show_fps", 0) != 0, L"Shows the frame rate while you play.");
         Check(kSkipIntro, L"Skip intro movies", ini.Get("skip_intro", 1) != 0, L"Straight to the title screen at startup (no logo and legal movies).");
@@ -1529,7 +1529,7 @@ namespace
               L"Each start copies the saves and achievements to game\\hdd\\save-backups; the last 10 are kept.");
         Button(kSaves, L"Saves", L"Manage", L"Open the saves folder, back your saves up, or import them from a backup, Xenia or another PC.");
         Button(kClearShaders, L"Clean up", L"Choose", L"Free up disk space, or clear the shader cache.");
-        Button(kAddDlc, L"DLC", L"Add", L"Installs your own downloadable content, from the package files on your Xbox 360's drive.");
+        Button(kAddDlc, L"DLC", L"Add", L"Installs your own downloadable content, from the package files on your console's drive.");
 
         AddSection(L"Display", L"Window, resolution, field of view and V-Sync.");
         FillMonitors(AddRow(Kind::List, kMonitor, L"Monitor", L"The screen the game opens on."), ini.GetString("monitor", ""));

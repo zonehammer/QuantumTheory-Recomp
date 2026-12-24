@@ -1938,15 +1938,15 @@ namespace
 #endif
 #if !GAME_FNC
             {
-                static const char* kNames[] = { "Automatic", "Xbox", "PlayStation", "Keyboard / mouse" };
+                static const char* kNames[] = { "Automatic", "A B X Y", "PlayStation", "Keyboard / mouse" };
                 int pick = qt::options::ButtonPrompts();
                 if (RowCombo("Button prompts", &pick, kNames, 4,
 #if GAME_FR || GAME_LP2 || GAME_QT
                              "Automatic: keyboard and mouse keys with no controller connected, PlayStation symbols "
-                             "with a PlayStation controller, Xbox otherwise. Changes straight away."))
+                             "with a PlayStation controller, A B X Y otherwise. Changes straight away."))
 #else
                              "Automatic: keyboard and mouse with no controller connected at startup, PlayStation "
-                             "symbols with a PlayStation controller, Xbox otherwise. Takes effect at the next start."))
+                             "symbols with a PlayStation controller, A B X Y otherwise. Takes effect at the next start."))
 #endif
                     qt::options::SetButtonPrompts(pick);
             }

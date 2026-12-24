@@ -903,6 +903,8 @@ namespace qt
                 slot.id = id;
                 const char* name = SDL_GameControllerName(c);
                 slot.name = name ? name : "Controller";
+                if (slot.name.rfind("Xbox ", 0) == 0)   // no brand in the menus: "Series X Controller"
+                    slot.name.erase(0, 5);
                 SDL_GameControllerType type = SDL_GameControllerGetType(c);
                 slot.playstation = type == SDL_CONTROLLER_TYPE_PS3 || type == SDL_CONTROLLER_TYPE_PS4 ||
                                    type == SDL_CONTROLLER_TYPE_PS5;
@@ -937,13 +939,13 @@ namespace qt
             SDL_SetHint(SDL_HINT_JOYSTICK_HIDAPI_PS5_PLAYER_LED, "1");
             if (SDL_Init(SDL_INIT_GAMECONTROLLER) != 0)
             {
-                Log("Input: SDL could not start (%s); using XInput (Xbox controllers only)", SDL_GetError());
+                Log("Input: SDL could not start (%s); using XInput (XInput controllers only)", SDL_GetError());
                 s_sdlState = 3;
                 return;
             }
             SDL_version v;
             SDL_GetVersion(&v);
-            Log("Input: SDL %d.%d.%d controllers (PlayStation, Xbox and others)", v.major, v.minor, v.patch);
+            Log("Input: SDL %d.%d.%d controllers", v.major, v.minor, v.patch);
             s_sdlState = 2;
             for (;;)
             {
@@ -1094,7 +1096,7 @@ namespace qt
         for (uint32_t i = 0; i < 4; i++)
         {
             XINPUT_STATE s;
-            out.push_back(XInputRead(i, s) ? "Xbox controller (XInput)" : "");
+            out.push_back(XInputRead(i, s) ? "Controller (XInput)" : "");
         }
 #endif
         return out;

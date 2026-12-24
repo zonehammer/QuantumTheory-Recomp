@@ -748,7 +748,7 @@ namespace
     {
         bool folder = FromFolder();
         SetWindowTextW(Item(kSourceNote), folder
-                           ? L"The folder with default.xex and the nativeXenon folder (from extract-xiso, Xenia, etc.). It's copied."
+                           ? L"The folder with default.xex and the media folder (from extract-xiso, Xenia, etc.). It's copied."
                            : L"A dump of your own Xbox 360 disc of Quantum Theory (2010).");
         EnableWindow(Item(kDeleteIso), !folder && !s_busy);
         if (folder)

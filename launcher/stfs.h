@@ -48,7 +48,7 @@ namespace qt::stfs
             }
             if (std::memcmp(h, "LIVE", 4) && std::memcmp(h, "PIRS", 4) && std::memcmp(h, "CON ", 4))
             {
-                m_info.error = "it isn't an Xbox 360 content package (LIVE, PIRS or CON)";
+                m_info.error = "it isn't a DLC package";
                 return;
             }
             m_info.contentType = Be32(h + 0x344);
