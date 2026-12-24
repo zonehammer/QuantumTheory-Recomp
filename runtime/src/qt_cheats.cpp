@@ -3,7 +3,7 @@
 //
 //   sub_821AEAC8(lives, r4 = part, r5 = damage)   the one place damage takes life off. `lives` is
 //       +3672 in the character it belongs to: 36 bytes a part from [+4] to [+8]; +4 full, +8 how
-//       much of the damage counts, +24 left, +32 the part (-2 the life itself, -3 the stun gauge,
+//       much of the damage counts, +24 left, +32 the part (-2 the life itself, -3 not identified,
 //       0 and up armour).
 //   sub_821E8D30(weapon, r4 = shooter, ...)       fires one shot: 1 if it did. Weapon +2668 loaded,
 //       +2664 spare, +2632 its settings.
