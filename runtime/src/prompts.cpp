@@ -665,20 +665,19 @@ namespace qt::prompts
         else
             DecodeDxt5(lin.data(), int(w), int(h), px.data());
         const Art art = WantedArt();
-        int drawn = 0;
         qt_icons::Canvas out;
-        if (sheet && art != Art::Xbox)
+        if (sheet)
             out = qt_icons::Redraw(*sheet, px, int(scale),
-                                   art == Art::PlayStation ? qt_icons::Style::PlayStation : qt_icons::Style::Keyboard,
-                                   QtKey, drawn);
+                                   art == Art::Xbox ? qt_icons::Style::Xbox
+                                   : art == Art::PlayStation ? qt_icons::Style::PlayStation : qt_icons::Style::Keyboard,
+                                   QtKey);
         else
             out = qt_icons::Enlarge(px, int(w), int(h), int(scale));
         *rgba = std::move(out.px);
         if (sheet)
         {
             static const char* kArt[] = { "Xbox", "PlayStation", "keyboard / mouse" };
-            qt::Log("Prompts: %s - %s art (%d of %zu icons redrawn)", sheet->name, kArt[int(art)], drawn,
-                    sheet->icons.size());
+            qt::Log("Prompts: %s - %s art (%zu icons)", sheet->name, kArt[int(art)], sheet->icons.size());
         }
         return true;
     }

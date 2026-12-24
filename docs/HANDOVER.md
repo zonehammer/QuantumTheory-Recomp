@@ -53,7 +53,7 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 full size, each piece's packed size, then the pieces (zlib). `.gsr` is one texture: format, width and height at
 0x1000, data at 0x2000.
 
-`qt_prompt_icons.h` knows the 14 textures with buttons in them by hash and draws PlayStation or keyboard ones at 2 or
+`qt_prompt_icons.h` knows the 14 textures with buttons in them by hash and draws matching Xbox, PlayStation or keyboard ones at 2 or
 4 times the size (`ReplaceTexture` in `prompts.cpp`; log lines start "Prompts:"). Changing the option, the
 controller or a key applies at once.
 
