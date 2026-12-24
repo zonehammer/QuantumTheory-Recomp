@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://github.com/zonehammer/QuantumTheory-Recomp/releases/latest"><b>Download</b></a> ·
+  <a href="#screenshots">Screenshots</a> ·
   <a href="#features">Features</a> ·
   <a href="#installing-windows-1011-64-bit">Installing</a> ·
   <a href="https://github.com/zonehammer/QuantumTheory-Recomp/issues">Report a problem</a>
@@ -21,6 +22,16 @@
 > [!IMPORTANT]
 > **This repository contains no game data.** You need your own copy of Quantum Theory
 > for Xbox 360. Setup extracts your disc and builds the game on your PC.
+
+## Screenshots
+
+| | |
+|:---:|:---:|
+| <img src="docs/screenshots/fight.jpg" alt="Aiming down a ruined street"> | <img src="docs/screenshots/crimson.jpg" alt="A close fight among red embers and a wrecked car"> |
+| <img src="docs/screenshots/street.jpg" alt="Soldiers behind wrecked cars in the city"> | <img src="docs/screenshots/towers.jpg" alt="Two beams guarding a tower"> |
+| <img src="docs/screenshots/alley.jpg" alt="A cobbled street with a fire at its end"> | <img src="docs/screenshots/ruins.jpg" alt="The ruins below the tower"> |
+
+Taken with F12 at 1440p, with a field of view of 110 degrees.
 
 ## Features
 

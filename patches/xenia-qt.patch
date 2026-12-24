@@ -6021,7 +6021,7 @@ index 0ec70a7d1..93c26a9e2 100644
 +      if (!qt_black_run_) {
 +        qt_black_first_dark_ = slot;
 +        qt_black_first_dark_.scene_fallbacks = fallbacks;
-+        qt_black_first_dark_.key_drops = drops;
++        qt_black_first_dark_.key_drops = brightest;
 +        qt_black_gap_ = gap;
 +      }
 +      ++qt_black_run_;
@@ -6042,8 +6042,8 @@ index 0ec70a7d1..93c26a9e2 100644
 +            "GPU: black frame #%u: %u dark front buffer(s) between bright "
 +            "ones, %.0f ms ago; front buffer %08X (marked scaled %u, scaled "
 +            "copy forced %u, scaled texture %u); %.1f ms after the frame "
-+            "before; this frame: %u scaled texture fallbacks, %u CPU writes "
-+            "to scaled textures",
++            "before; this frame: %u scaled texture fallbacks, brightest of its "
++            "9 points %u of 255 (0: truly black, more: a dark scene)",
 +            n, qt_black_run_, ago * 1000.0, d.info & ~0xFFFu, d.info & 1,
 +            (d.info >> 1) & 1, (d.info >> 2) & 1, qt_black_gap_ * 1000.0,
 +            d.scene_fallbacks, d.key_drops);

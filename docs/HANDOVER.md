@@ -42,8 +42,10 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 ## Not checked yet
 
 - The launcher's Add DLC: no DLC package has been tried.
-- The Controls screen's picture for each prompt style (`qt_pad_picture.h`): looked at outside the game only.
-- Cheats (`qt_cheats.cpp`): god mode, infinite ammo, one-hit kills; written from the code, not played yet. Mounted guns
+- "black frame" lines in the log (27 in a 470 s run on 24 Dec 2026, none reported by the player): the detector reads 9
+  points, so a dark scene can set it off. The line now gives the brightest of them: 0 is a truly black frame.
+- `N_meat_01` and `N_blood05` (effect models) are asked for but aren't among the disc's files; the game carries on.
+- Cheats (`qt_cheats.cpp`): god mode, infinite ammo, one-hit kills; all three played 24 Dec 2026. Mounted guns
   and thrown weapons aren't covered.
 
 ## The game's packs and button icons
