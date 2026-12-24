@@ -18,6 +18,7 @@
 #include "log.h"
 #include "options.h"
 #include "os.h"
+#include "qt_crosshair.h"
 
 #include "ppc_context.h"
 
@@ -109,6 +110,7 @@ PPC_FUNC(sub_8224A0E0)
         s_realSeconds = s_realSeconds + frame;
     }
     last = now;
+    qt::crosshair::OnFrame(base);
 
     float before[3];
     for (int i = 0; i < 3; i++)

@@ -118,7 +118,7 @@ namespace
         kFps = 100, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kAntialiasing,
         kMouseAim, kMouseNative, kSensitivity, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
         kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kAddDlc, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
@@ -544,6 +544,10 @@ namespace
         s_ini.Set("screen_filter_strength", Pos(kFilterStrength));
 #endif
         s_ini.Set("field_of_view", Pos(kFov));
+#if GAME_QT
+        s_ini.Set("aim_view", Pos(kAimView));
+        s_ini.Set("crosshair_size", Pos(kCrosshair));
+#endif
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
 #if GAME_LP2 || GAME_QT
@@ -1531,6 +1535,10 @@ namespace
 #if GAME_QT
         Slider(kFov, L"Field of view", 60, 110, clampIni("field_of_view", 81, 60, 110), L"\u00B0",
                L"Horizontal, in degrees at 16:9. 81 is the game's own; aiming still zooms in, and cutscenes keep their framing.");
+        // As options.h (kMinAimView, kMaxAimView, kMinCrosshair, kMaxCrosshair).
+        Slider(kAimView, L"View while aiming", 80, 200, clampIni("aim_view", 100, 80, 200), L"%",
+               L"100% is the game's own zoom. Higher zooms in less when you hold aim; scopes keep their zoom.");
+        Slider(kCrosshair, L"Crosshair size", 25, 150, clampIni("crosshair_size", 100, 25, 150), L"%", L"100% is the game's own.");
 #else
         Slider(kFov, L"Field of view", 50, 110, clampIni("field_of_view", 59, 50, 110), L"\u00B0",
                L"Horizontal, in degrees at 16:9 (wider screens see more at the sides). 59 is the game's own.");

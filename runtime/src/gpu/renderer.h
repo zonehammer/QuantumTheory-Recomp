@@ -41,6 +41,8 @@ namespace qt::renderer
     void RequestPassProbe();
     // Hides the cursor over the game window while the mouse aims (any thread).
     void SetCursorHidden(bool hidden);
+    // V-Sync on or off while running: the window's swap chain is made again (any thread).
+    void SetVsync(bool on);
     // Guest vblank rate (60 Hz normally).
     void SetVsyncRate(double hz);   // fractional for frame pacing (79.936 at 119.88 Hz)
     // Vblanks released early for a late frame so far (adaptive vblank).

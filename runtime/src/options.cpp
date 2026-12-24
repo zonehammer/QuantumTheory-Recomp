@@ -32,7 +32,7 @@ namespace qt::options
 #endif
         constexpr int kMaxFps = 360;
         std::atomic<int> s_monitorHz{ 0 };   // read once, when "match monitor" is first used
-        std::atomic<bool> s_vsyncRunning{ false };   // V-Sync as this run started (a change needs a restart)
+        std::atomic<bool> s_vsyncRunning{ false };   // V-Sync as the screen has it now
         std::atomic<float> s_pacedFps{ 0 };   // the frame limiter's target when frames are paced to the display (0: none)
         std::atomic<int> s_fps{ GAME_DWG3 ? 60 : 30 };
         std::atomic<int> s_fpsOverride{ 0 };   // video mode: temporary 30 FPS (not saved)
@@ -40,7 +40,7 @@ namespace qt::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
         // qt.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
         // launcher settings "not saving"). An older copy in the current folder
@@ -267,6 +267,12 @@ namespace qt::options
 #if GAME_FR || GAME_JWSH || GAME_LP2 || GAME_DWG3 || GAME_QT   // the launcher's key
         std::fprintf(f, "# field_of_view: horizontal field of view in degrees at 16:9, %d-%d (%d = the game's own)\n", kMinCameraFov, kMaxCameraFov, kGameCameraFov);
         std::fprintf(f, "field_of_view = %d\n", s_cameraFov.load());
+#if GAME_QT
+        std::fprintf(f, "# aim_view: how much you see while holding aim, %d-%d %% (100 = the game's own zoom, higher zooms in less)\n", kMinAimView, kMaxAimView);
+        std::fprintf(f, "aim_view = %d\n", s_aimView.load());
+        std::fprintf(f, "# crosshair_size: %d-%d %% (100 = the game's own)\n", kMinCrosshair, kMaxCrosshair);
+        std::fprintf(f, "crosshair_size = %d\n", s_crosshair.load());
+#endif
 #else
         std::fprintf(f, "camera_fov = %d\n", s_cameraFov.load());
 #endif
@@ -307,7 +313,7 @@ namespace qt::options
         std::fprintf(f, "# hide_borders: 1 = don't draw the dark frame at the screen edges (vignette / cinematic borders)\n");
         std::fprintf(f, "hide_borders = %d\n", s_hideBorders.load());
 #endif
-        std::fprintf(f, "# vsync: 1 = never tear (frames wait for the screen's refresh); 0 = present at once (best with G-Sync / FreeSync); restart\n");
+        std::fprintf(f, "# vsync: 1 = never tear (frames wait for the screen's refresh); 0 = present at once (best with G-Sync / FreeSync)\n");
         std::fprintf(f, "vsync = %d\n", s_vsync.load());
 #if !GAME_FNC
         std::fprintf(f, "# button_prompts: 0 = automatic (keyboard / mouse with no controller connected, PlayStation symbols with a PlayStation controller, else Xbox), 1 = Xbox, 2 = PlayStation, 3 = keyboard / mouse\n");
@@ -633,6 +639,10 @@ namespace qt::options
 #else
                 else if (!std::strcmp(key, "camera_fov")) s_cameraFov = Clamp(value, kMinCameraFov, kMaxCameraFov);
 #endif
+#if GAME_QT
+                else if (!std::strcmp(key, "aim_view")) s_aimView = Clamp(value, kMinAimView, kMaxAimView);
+                else if (!std::strcmp(key, "crosshair_size")) s_crosshair = Clamp(value, kMinCrosshair, kMaxCrosshair);
+#endif
                 else if (!std::strcmp(key, "effects_30fps")) s_effects30 = value != 0;
                 else if (!std::strcmp(key, "gpu_wait")) s_gpuWait = value != 0;
                 else if (!std::strcmp(key, "rov")) s_rov = value != 0;
@@ -897,7 +907,15 @@ namespace qt::options
     float PacedFps() { return s_pacedFps.load(std::memory_order_relaxed); }
     int ButtonPrompts() { return s_buttonPrompts.load(std::memory_order_relaxed); }
     void SetButtonPrompts(int v) { s_buttonPrompts = Clamp(v, 0, 3); Save(); }
-    void SetVsync(bool v) { s_vsync = v; Save(); }
+    void SetVsync(bool v)
+    {
+        if (s_vsync.exchange(v) == int(v))
+            return;
+        Save();
+        renderer::SetVsync(v);
+        s_vsyncRunning = v;
+        ApplyFps();   // frame pacing follows it
+    }
     void SetHideBorders(bool v) { s_hideBorders = v; Save(); }
     int Language()
     {
@@ -957,6 +975,10 @@ namespace qt::options
     void SetFastBombs(bool v) { s_fastBombs = v; Save(); }
     bool Effects30() { return s_effects30.load(std::memory_order_relaxed) != 0; }
     void SetEffects30(bool v) { s_effects30 = v; Save(); }
+    int AimView() { return s_aimView.load(std::memory_order_relaxed); }
+    void SetAimView(int v) { s_aimView = Clamp(v, kMinAimView, kMaxAimView); Save(); }
+    int CrosshairSize() { return s_crosshair.load(std::memory_order_relaxed); }
+    void SetCrosshairSize(int v) { s_crosshair = Clamp(v, kMinCrosshair, kMaxCrosshair); Save(); }
     int CameraFov() { return s_cameraFov.load(std::memory_order_relaxed); }
     void SetCameraFov(int v) { s_cameraFov = Clamp(v, kMinCameraFov, kMaxCameraFov); Log("Options: field of view %d", s_cameraFov.load()); Save(); }
     bool GpuWait() { return s_gpuWait.load(std::memory_order_relaxed) != 0; }

@@ -7,6 +7,10 @@
 // frame. The angle is widened for that call only and put back, so nothing adds up from frame to
 // frame and aiming keeps its zoom relative to the wider view.
 //
+// View while aiming (aim_view). Holding aim (player +3332; +3336 is 1 while looking through a
+// scope) changes to a camera of its own, closer and with its own angle. The view is widened by
+// aim_view percent for as long as aim is held without the scope, eased in and out in real time.
+//
 // Mouse aim. The player (825A0FDC) keeps where they look, relative to the body, in radians:
 // +2544 up / down (down is positive), +2548 left / right (left is positive), +2552 roll. The play
 // camera (sub_8223A3E0) is placed from those angles. sub_821C6478(player, angles) turns by three
@@ -26,6 +30,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -38,6 +43,7 @@ namespace
 {
     constexpr uint32_t kCameraPtr = 0x825A1344, kPlayerPtr = 0x825A0FDC;
     constexpr uint32_t kFovY = 2608, kMode = 4304, kPitch = 2544, kYaw = 2548;
+    constexpr uint32_t kAiming = 3332, kScope = 3336;
     constexpr double kPi = 3.14159265358979, kRad = kPi / 180.0;
     // The play camera is 51.57 degrees high: 81.3 wide at 16:9, shown as 81 (kGameCameraFov).
     const double kGameTanX = 0.858766;
@@ -56,6 +62,23 @@ namespace
         PPC_STORE_U32(address, bits);
     }
 
+    // How much wider than the game's the view is for aiming, now (game thread only).
+    double s_aimWider = 1;
+    double AimWider(uint8_t* base, bool scene)
+    {
+        static std::chrono::steady_clock::time_point s_last;
+        static double s_weight = 0;   // 0 = not aiming, 1 = aiming
+        const auto now = std::chrono::steady_clock::now();
+        const double seconds = std::min(std::chrono::duration<double>(now - s_last).count(), 0.1);
+        s_last = now;
+        const uint32_t player = PPC_LOAD_U32(kPlayerPtr);
+        const bool aiming = !scene && player && PPC_LOAD_U32(player + kAiming) != 0;
+        const bool scope = aiming && PPC_LOAD_U32(player + kScope) == 1;
+        s_weight = scene ? 0 : std::clamp(s_weight + (aiming && !scope ? seconds : -seconds) / 0.15, 0.0, 1.0);
+        const double ease = s_weight * s_weight * (3 - 2 * s_weight);
+        return 1 + (qt::options::AimView() / 100.0 - 1) * ease;
+    }
+
     bool SaneAngle(float v) { return std::isfinite(v) && v > 0.02f && v < 3.0f; }
 }
 
@@ -66,7 +89,20 @@ PPC_FUNC(sub_8223EE30)
     // Modes 10 and 11 play the game's scenes: they keep their framing.
     const bool scene = mode == 10 || mode == 11;
     const int fov = qt::options::CameraFov();
-    const bool widen = !scene && fov != qt::options::kGameCameraFov && SaneAngle(angle);
+    // (Another camera, such as a mirror's, has no part in the easing.)
+    if (camera == PPC_LOAD_U32(kCameraPtr))
+        s_aimWider = AimWider(base, scene);
+    const bool widen = !scene && (fov != qt::options::kGameCameraFov || s_aimWider != 1) && SaneAngle(angle);
+
+    // What aiming does to the camera, once for aiming and once for a scope.
+    if (const uint32_t player = PPC_LOAD_U32(kPlayerPtr); player && PPC_LOAD_U32(player + kAiming) != 0)
+    {
+        static int s_frames[2] = {};
+        const int scope = PPC_LOAD_U32(player + kScope) == 1;
+        if (++s_frames[scope] == 60)   // once it has settled
+            qt::Log("FOV: %s, mode %u: %.2f degrees high (51.57 when not aiming), view while aiming %d%%, now x%.2f",
+                    scope ? "looking through a scope" : "aiming", mode, angle / kRad, qt::options::AimView(), s_aimWider);
+    }
 
     static std::atomic<uint32_t> s_modes{ 0 };
     const uint32_t bit = 1u << (mode & 31);
@@ -78,8 +114,9 @@ PPC_FUNC(sub_8223EE30)
 
     if (widen)
     {
-        const double wider = std::tan(fov * kRad / 2) / kGameTanX;
-        StoreFloat(base, camera + kFovY, float(2 * std::atan(std::tan(angle / 2.0) * wider)));
+        const double wider = std::tan(fov * kRad / 2) / kGameTanX * s_aimWider;
+        // (at most 110 degrees high: a wide field of view and a wide aim view together)
+        StoreFloat(base, camera + kFovY, float(std::min(2 * std::atan(std::tan(angle / 2.0) * wider), 110 * kRad)));
     }
     __imp__sub_8223EE30(ctx, base);
     if (widen)
@@ -99,7 +136,7 @@ PPC_FUNC(sub_821C07A8)
         double zoom = 1;
         if (const uint32_t camera = PPC_LOAD_U32(kCameraPtr))
             if (const float angle = LoadFloat(base, camera + kFovY); SaneAngle(angle))
-                zoom = std::clamp(std::tan(angle / 2.0) * (16.0 / 9.0) / kGameTanX, 0.05, 1.0);
+                zoom = std::clamp(std::tan(angle / 2.0) * (16.0 / 9.0) / kGameTanX * s_aimWider, 0.05, 1.0);
         // Sensitivity 50 (the default) = 0.066 degrees a count, as in our other games.
         const double perCount = 0.066 * qt::options::MouseSensitivity() / 50.0 * kRad * zoom;
         constexpr double kMax = 1.2;   // radians in one frame (a stall, a jump of the cursor)

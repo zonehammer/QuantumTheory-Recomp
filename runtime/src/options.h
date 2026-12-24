@@ -80,6 +80,13 @@ namespace qt::options
     constexpr int kGameCameraFov = GAME_DWG3 ? 59 : GAME_QT ? 81 : GAME_LP2 ? 73 : GAME_JWSH ? 90 : GAME_FR ? 52 : 65;
     constexpr int kMinCameraFov = GAME_LP2 || GAME_QT ? 60 : 50, kMaxCameraFov = GAME_JWSH ? 160 : 110;
     void SetCameraFov(int v);
+    // Quantum Theory, in percent of the game's own: how much is seen while aiming
+    // (qt_camera.cpp) and the size of the crosshair (qt_crosshair.cpp).
+    constexpr int kMinAimView = 80, kMaxAimView = 200, kMinCrosshair = 25, kMaxCrosshair = 150;
+    int AimView();
+    void SetAimView(int v);
+    int CrosshairSize();
+    void SetCrosshairSize(int v);
     void SetVibration(bool v);
     bool GpuWait();
     void SetGpuWait(bool v);

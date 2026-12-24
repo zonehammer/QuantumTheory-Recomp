@@ -2108,6 +2108,22 @@ namespace
                     qt::options::SetCameraFov(pick);
             }
 #endif
+#if GAME_QT
+            {
+                int aim = qt::options::AimView(), pick = aim;
+                Row("View while aiming", "100% is the game's own zoom. Higher zooms in less when you hold aim; scopes keep their zoom.");
+                Slider("##aimview", &pick, qt::options::kMinAimView, qt::options::kMaxAimView, "%d%%");
+                if (pick != aim)
+                    qt::options::SetAimView(pick);
+            }
+            {
+                int size = qt::options::CrosshairSize(), pick = size;
+                Row("Crosshair size", "100% is the game's own.");
+                Slider("##crosshair", &pick, qt::options::kMinCrosshair, qt::options::kMaxCrosshair, "%d%%");
+                if (pick != size)
+                    qt::options::SetCrosshairSize(pick);
+            }
+#endif
 
 #if GAME_DWG3
             bool hdMap = qt::options::HdMap();
@@ -2118,7 +2134,7 @@ namespace
             }
 #endif
             bool vsync = qt::options::Vsync();
-            if (RowCheck("V-Sync", &vsync, "No tearing. Turn off for G-Sync / FreeSync. Takes effect at the next start."))
+            if (RowCheck("V-Sync", &vsync, "No tearing. Turn off for G-Sync / FreeSync."))
                 qt::options::SetVsync(vsync);
             EndRows();
         }
@@ -3595,6 +3611,28 @@ namespace qt::renderer
                 xe::store_and_swap<uint32_t>(
                     s_memory->TranslatePhysical(regs.values[xe::gpu::XE_GPU_REG_SCRATCH_ADDR] + n * 4), value);
         }
+    }
+
+    void SetVsync(bool on)
+    {
+        // Read when the swap chain is made.
+#if QT_HAVE_D3D12
+        cvars::d3d12_allow_variable_refresh_rate_and_tearing = !on;
+#endif
+        cvars::vulkan_allow_present_mode_immediate = !on;
+#if XE_PLATFORM_WIN32
+        if (!s_running || !s_window || !s_window->app)
+            return;
+        // Never while painting (the F1 menu calls this from inside a paint).
+        s_window->app->CallInUIThreadDeferred([on] {
+            if (!s_graphics || !s_window->window || !s_graphics->presenter())
+                return;
+            s_window->window->SetPresenter(nullptr);
+            s_window->window->SetPresenter(s_graphics->presenter());
+            renderer_host::Log(on ? "V-Sync: on, the swap chain was made again (no tearing)"
+                                  : "V-Sync: off, the swap chain was made again (frames shown at once)");
+        });
+#endif
     }
 
     void SetVsyncRate(double hz)
