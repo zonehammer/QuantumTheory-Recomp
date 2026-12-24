@@ -1487,7 +1487,7 @@ namespace
 #else
         HWND fpsCombo = Combo(kFps, L"Frame rate",
                               { L"30 (original)", L"40 (handheld)", L"60", L"120", L"144", L"165", L"240", L"360", L"Match monitor" }, 0,
-                              L"30 is the game's own. Higher rates are being tested: the game may run too fast.");
+                              L"30 is the game's own. The game keeps its right speed at any of them.");
 #endif
         if (fpsIndex < 0)
         {

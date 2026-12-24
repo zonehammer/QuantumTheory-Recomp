@@ -668,6 +668,17 @@ PPC_FUNC_IMPL(__imp__sub_828E9CA8) {
 	PPC_FUNC_PROLOGUE();
 }
 
+// Overridden by qt_fps.cpp.
+PPC_FUNC_IMPL(__imp__sub_8224A0E0) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_8224A940) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_822E85A8) {
+	PPC_FUNC_PROLOGUE();
+}
+
 // Overridden by lp2_cheats.cpp, lp2_fov.cpp and lp2_fps.cpp.
 PPC_FUNC_IMPL(__imp__sub_8246B8A8) {
 	PPC_FUNC_PROLOGUE();

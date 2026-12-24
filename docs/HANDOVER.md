@@ -41,10 +41,17 @@ That game's own files (`dwg3_*.cpp`) were left out; its other hooks stay behind 
 
 ## Not checked yet
 
-- How the game times itself. It holds 30 FPS on a 60 Hz vblank; above 30 it may run too fast (untested).
+- `qt_fps.cpp` (game speed above 30 FPS) compiles but has not been played yet.
 - Field of view, direct mouse look, cheats and the game's own button prompts have no Quantum Theory hooks yet.
   The launcher hides the field of view slider until there is one. F7 in the game runs the camera finder
-  (`camscan.cpp`), the first step for mouse look and field of view.
+  (`camscan.cpp`), then the projection finder: `camscan.txt`, `projscan.txt`; resolve the exe offsets with the map.
+
+## How the game times itself
+
+`sub_8224A940` returns each frame's step in 30 FPS frames, from the real time of the last frame (0x825A14F4), but
+never less than 1.0 unless in slow motion: twice the speed at 60 FPS (played 24 Dec 2026). `qt_fps.cpp` removes
+that floor above 30 FPS and times slow motion and the loading movie's fades in real frames. Its log lines start
+"Game speed:"; "Game clock: 100%" in the performance log is the right speed.
 
 ## The title screen's message box
 
@@ -54,10 +61,10 @@ drawn by `DrawMessageBox` in `xenia_bridge.cpp`) and waits for the player.
 
 ## The menus' look
 
-Near-black, steel and ember red, from the user's artwork: carved small capitals (Palatino Linotype), the ring and
-star of the banners, thorns at the panels' corners. The launcher (`launcher/menu_ui.h`) and the F1 menu
-(`xenia_bridge.cpp`) have the same shapes under the same names (`Emblem`, `Ember`, `Thorn`, `Plate`, `Carved`).
-It was made before any picture of the game's own menus was at hand.
+The F1 menu (`xenia_bridge.cpp`) follows the game's own Options screen, from the user's pictures: scratched metal,
+rusty edges, molten tears (`Metal`, `Torn`), a gold title, flared capitals (Palatino Linotype), a dark red band on the
+chosen row, red and bronze bars, one arrow beside On / Off. The launcher (`launcher/menu_ui.h`) is still the earlier
+look, over the user's artwork.
 
 ## Pictures
 

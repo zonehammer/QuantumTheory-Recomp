@@ -11,12 +11,14 @@
 //
 // Results go to camscan.txt and qt.log. Windows only.
 #include "camscan.h"
+#include "game.h"
 #include "input.h"
 #include "kernel/kernel.h"
 #include "log.h"
 #include "memory.h"
 #include "os.h"
 #include "padaim.h"
+#include "photo.h"
 
 #include <algorithm>
 #include <atomic>
@@ -86,6 +88,7 @@ namespace qt::camscan
 
         void Hold(int16_t rx, int16_t ry, double seconds)
         {
+            photo::SetToast("Camera finder running: hands off the controls (about 20 seconds)");
             SetRightStickOverride(true, rx, ry);
             std::this_thread::sleep_for(std::chrono::duration<double>(seconds));
         }
@@ -381,6 +384,8 @@ namespace qt::camscan
             Log("Camera scan: %zu (candidate, instruction) writer pairs recorded", s_writers.size());
         }
 
+        void RunProjScan();
+
         void Run()
         {
             Log("Camera scan: started - don't touch the controls for about 15 s");
@@ -397,7 +402,12 @@ namespace qt::camscan
             SetRightStickOverride(false);
             std::fclose(report);
             Log("Camera scan: finished - results in camscan.txt");
+#if GAME_QT
+            RunProjScan();   // one key press finds the field of view too
+            photo::SetToast("Camera finder finished. Thank you, you can play on.");
+#else
             s_running = false;
+#endif
         }
         // ---- Projection finder (Ctrl+F7) ----
         // Perspective matrices have one shape: x and y scale on the diagonal, a

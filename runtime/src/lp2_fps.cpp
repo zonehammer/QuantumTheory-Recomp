@@ -63,6 +63,6 @@ PPC_FUNC(sub_82B0FFA0)
                  fps, values[1], values[2], values[3], speed, PPC_LOAD_U8(timer + 72));
     }
 }
-#elif !GAME_DWG3   // (qt_fps.cpp has its own)
+#elif !GAME_DWG3 && !GAME_QT   // (qt_fps.cpp has its own)
 namespace qt::options { double GameSpeed() { return 0; } }
 #endif
