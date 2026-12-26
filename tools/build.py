@@ -28,6 +28,7 @@ Visual Studio's Clang instead (run from a VS developer prompt).
 import argparse
 import os
 import shutil
+import struct
 import subprocess
 import sys
 
@@ -36,7 +37,11 @@ BUILD = os.path.join(REPO, "build")
 GAME_XEX = os.path.join(REPO, "game", "extracted", "default.xex")
 GENERATED = os.path.join(REPO, "generated", "ppc")
 STAMP = os.path.join(GENERATED, ".config-stamp")
-CONFIG_FILES = [os.path.join(REPO, "config", f) for f in ("QT_config.toml", "QT_switch_tables.toml")]
+OTHER_VERSION = os.path.join(GENERATED, "other-version.txt")    # written by XenonRecomp
+CONFIG_FILES = {disc: [os.path.join(REPO, "config", f) for f in files] for disc, files in (
+    ("europe", ("QT_config.toml", "QT_switch_tables.toml")),
+    ("usa", ("QT_config_usa.toml", "QT_switch_tables_usa.toml")))}
+USA_ENTRY = 0x82354208    # where the USA disc's program starts; the European one's is 0x823540F0
 PATCH = os.path.join(REPO, "patches", "xenonrecomp-qt.patch")
 
 
@@ -49,6 +54,38 @@ def run(cmd, **kw):
     r = subprocess.run(cmd, cwd=kw.pop("cwd", REPO), **kw)
     if r.returncode != 0:
         sys.exit(f"\nFAILED (exit code {r.returncode}): {' '.join(cmd)}")
+
+
+def disc_version():
+    """"usa" or "europe": which disc game/extracted came from.
+
+    Any other version counts as European here; XenonRecomp then finds that the config doesn't fit it."""
+    with open(GAME_XEX, "rb") as f:
+        xex = f.read(0x1000)
+    if xex[:4] != b"XEX2":
+        return "europe"
+    count, = struct.unpack_from(">I", xex, 20)
+    headers = dict(struct.unpack_from(">II", xex, 24 + i * 8) for i in range(min(count, 64)))
+    return "usa" if headers.get(0x10100) == USA_ENTRY else "europe"
+
+
+def recompile(build_dir, jobs):
+    """default.xex -> generated/ppc, or a clear message when it's another version of the game."""
+    if os.path.exists(OTHER_VERSION):
+        os.remove(OTHER_VERSION)
+    try:
+        run(["cmake", "--build", build_dir, "--target", "recompile"] + jobs)
+    except SystemExit:
+        if not os.path.exists(OTHER_VERSION):
+            raise
+        shutil.rmtree(GENERATED, ignore_errors=True)    # may hold that version's code from an earlier try
+        # Out of the way, so the next run (and Setup) asks for a disc again.
+        # prepare_game.py sees the renamed file and replaces everything.
+        os.replace(GAME_XEX, GAME_XEX + ".other-version")
+        # Setup shows the line that starts with "WRONG DISC: ".
+        sys.exit("\nWRONG DISC: This is a different version of Quantum Theory from the one this project was made for. "
+                 "It needs the European disc (English, French, German, Spanish, Italian) "
+                 "or the USA disc (English, French). Run this again and choose one of those.")
 
 
 def find_llvm_mingw():
@@ -138,13 +175,29 @@ def need(tool, hint):
         sys.exit(f"\n'{tool}' was not found on PATH.\n{hint}")
 
 
-def config_fingerprint():
+def update_generated(disc, build_dir, jobs, configure):
+    """Run the recompiler when config/ or the disc changed since the last time."""
+    fp = config_fingerprint(disc)
+    current = open(STAMP).read().strip() if os.path.exists(STAMP) else None
+    if current == fp and os.path.exists(os.path.join(GENERATED, "ppc_func_mapping.cpp")):
+        print("   generated/ppc is up to date with config/")
+        return
+    if current and current.endswith("-usa") != fp.endswith("-usa"):
+        shutil.rmtree(GENERATED)    # the other disc's code: it may have more files than this one's
+        run(configure)
+    recompile(build_dir, jobs)
+    with open(STAMP, "w") as f:
+        f.write(fp)
+    run(configure)  # pick up the generated sources
+
+
+def config_fingerprint(disc):
     h = 0
-    for f in CONFIG_FILES + [PATCH]:
+    for f in CONFIG_FILES[disc] + [PATCH]:
         with open(f, "rb") as fp:
             for b in fp.read():
                 h = (h * 131 + b) & 0xFFFFFFFFFFFF
-    return f"{h:012x}"
+    return f"{h:012x}" + ("-usa" if disc == "usa" else "")
 
 
 def with_log():
@@ -223,25 +276,19 @@ def main():
         run([sys.executable, os.path.join(REPO, "tools", "prepare_game.py"), args.iso])
     else:
         print("   game/extracted present")
+    disc = disc_version()
+    print(f"   disc: {'USA' if disc == 'usa' else 'European'} version")
 
     build_type = "RelWithDebInfo" if args.debug else "Release"
     configure = ["cmake", "-S", REPO, "-B", BUILD, "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={build_type}",
-                 f"-DCMAKE_C_COMPILER={cc}", f"-DCMAKE_CXX_COMPILER={cxx}"]
+                 f"-DCMAKE_C_COMPILER={cc}", f"-DCMAKE_CXX_COMPILER={cxx}", f"-DQT_DISC={disc}"]
     jobs = ["-j", str(args.jobs)] if args.jobs else []
 
     step("Configuring")
     run(configure)
 
     step("Recompiling default.xex")
-    fp = config_fingerprint()
-    current = open(STAMP).read().strip() if os.path.exists(STAMP) else None
-    if current != fp or not os.path.exists(os.path.join(GENERATED, "ppc_func_mapping.cpp")):
-        run(["cmake", "--build", BUILD, "--target", "recompile"] + jobs)
-        with open(STAMP, "w") as f:
-            f.write(fp)
-        run(configure)  # pick up the generated sources
-    else:
-        print("   generated/ppc is up to date with config/")
+    update_generated(disc, BUILD, jobs, configure)
 
     if args.recompile_only:
         print("\nDone: generated/ppc is written. Nothing else was built (--recompile-only).")
@@ -320,6 +367,8 @@ def main_linux(args):
         run([sys.executable, os.path.join(REPO, "tools", "prepare_game.py"), args.iso])
     else:
         print("   game/extracted present")
+    disc = disc_version()
+    print(f"   disc: {'USA' if disc == 'usa' else 'European'} version")
 
     if not host_recomp:
         step("Building the recompiler for this machine")
@@ -344,20 +393,12 @@ def main_linux(args):
     win_build = os.path.join(BUILD, "windows")
     configure = ["cmake", "-S", REPO, "-B", win_build, "-G", "Ninja", f"-DCMAKE_BUILD_TYPE={build_type}",
                  f"-DCMAKE_TOOLCHAIN_FILE={os.path.join(REPO, 'cmake', 'mingw-cross.cmake')}",
-                 f"-DLLVM_MINGW={mingw}", f"-DQT_HOST_XENONRECOMP={os.path.abspath(host_recomp)}"]
+                 f"-DLLVM_MINGW={mingw}", f"-DQT_DISC={disc}", f"-DQT_HOST_XENONRECOMP={os.path.abspath(host_recomp)}"]
     step("Configuring the Windows build")
     run(configure)
 
     step("Recompiling default.xex")
-    fp = config_fingerprint()
-    current = open(STAMP).read().strip() if os.path.exists(STAMP) else None
-    if current != fp or not os.path.exists(os.path.join(GENERATED, "ppc_func_mapping.cpp")):
-        run(["cmake", "--build", win_build, "--target", "recompile"] + jobs)
-        with open(STAMP, "w") as f:
-            f.write(fp)
-        run(configure)
-    else:
-        print("   generated/ppc is up to date with config/")
+    update_generated(disc, win_build, jobs, configure)
 
     if args.recompile_only:
         print("\nDone: generated/ppc is written. Nothing else was built (--recompile-only).")

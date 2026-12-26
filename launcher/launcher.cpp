@@ -115,10 +115,10 @@ namespace
     // ---- Controls ----
     enum : int
     {
-        kFps = 100, kResolution, kFullscreen, kShowFps,
+        kFps = 100, kUltrawide, kWideScenes, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kAntialiasing,
         kMouseAim, kMouseNative, kSensitivity, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight, kStickAim, kGameLook, kLookStrength, kWarmTone, kBloom, kDof, kMotionBlur, kShake,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
         kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kAddDlc, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
@@ -390,7 +390,7 @@ namespace
             HWND tab = Item(kTabFirst + i);
             Data(tab)->on = i == s_section;
             // The game's list down the left (menu_ui.h kListY / kListPitch).
-            SetWindowPos(tab, nullptr, 0, K(ItemY(i, count) - kListPitch * 0.45f), K(kListW), K(kListPitch * 0.9f), SWP_NOZORDER | SWP_NOACTIVATE);
+            SetWindowPos(tab, nullptr, 0, K(ItemY(i, count) - ListPitch(count) * 0.45f), K(kListW), K(ListPitch(count) * 0.9f), SWP_NOZORDER | SWP_NOACTIVATE);
             for (HWND row : s_sections[size_t(i)].rows)
                 ShowWindow(row, i == s_section ? SW_SHOWNA : SW_HIDE);
         }
@@ -527,6 +527,8 @@ namespace
         int fps = Selected(kFps);
         s_ini.Set("fps", s_fpsValues[fps < 0 ? 0 : size_t(fps)]);
         s_ini.Set("resolution_scale", Selected(kResolution) + 1);
+        s_ini.Set("ultrawide", Selected(kUltrawide));
+        s_ini.Set("ultrawide_scenes", Checked(kWideScenes));
         s_ini.Set("fullscreen", Checked(kFullscreen));
         s_ini.Set("show_fps", Checked(kShowFps));
         s_ini.Set("filter", Selected(kFilter));
@@ -547,6 +549,13 @@ namespace
 #if GAME_QT
         s_ini.Set("aim_view", Pos(kAimView));
         s_ini.Set("crosshair_size", Pos(kCrosshair));
+        s_ini.Set("game_look", Selected(kGameLook));
+        s_ini.Set("game_look_strength", Pos(kLookStrength));
+        s_ini.Set("effect_warm_tone", Pos(kWarmTone));
+        s_ini.Set("effect_bloom", Pos(kBloom));
+        s_ini.Set("effect_depth_of_field", Pos(kDof));
+        s_ini.Set("effect_motion_blur", Pos(kMotionBlur));
+        s_ini.Set("effect_camera_shake", Pos(kShake));
 #endif
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
@@ -556,6 +565,9 @@ namespace
         s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("stick_deadzone_left", Pos(kDeadLeft));
         s_ini.Set("stick_deadzone_right", Pos(kDeadRight));
+#if GAME_QT
+        s_ini.Set("stick_aim", Selected(kStickAim));
+#endif
         s_ini.Set("shader_cache", Checked(kShaderCache));
 #if !GAME_DWG3
         s_ini.Set("video_mode", Checked(kVideoMode));
@@ -572,9 +584,8 @@ namespace
         s_ini.Set("async_shaders", Checked(kAsyncShaders));
         s_ini.Set("shader_preload", Checked(kShaderPreload));
         {
-            static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
             int pick = Selected(kLanguage);
-            s_ini.Set("language", kLanguageIds[pick >= 0 && pick < 6 ? pick : 0]);
+            s_ini.Set("language", kDiscLanguages[pick >= 0 && pick < kDiscLanguageCount ? pick : 0]);
         }
 #if GAME_LP2
         s_ini.Set("god_mode", Checked(kCheatGod));
@@ -1508,12 +1519,15 @@ namespace
         using qt::ui::Kind;
         AddSection(L"General", L"Language, button prompts and saves.");
         {
-            static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
             int lang = ini.Get("language", 0), pick = 0;
-            for (int i = 0; i < 6; i++)
-                if (kLanguageIds[i] == lang)
+            for (int i = 0; i < kDiscLanguageCount; i++)
+                if (kDiscLanguages[i] == lang)
                     pick = i;
+#if QT_DISC_USA
+            Combo(kLanguage, L"Language", { L"Automatic (Windows)", L"English", L"Français" }, pick,
+#else
             Combo(kLanguage, L"Language", { L"Automatic (Windows)", L"English", L"Deutsch", L"Français", L"Español", L"Italiano" }, pick,
+#endif
                   L"Text in the menus and subtitles.");
         }
 #if GAME_DWG3
@@ -1536,6 +1550,10 @@ namespace
         Check(kFullscreen, L"Fullscreen", ini.Get("fullscreen", 0) != 0, L"Fills the screen. F11 does the same in the game.");
         Combo(kResolution, L"Resolution", { L"720p (original)", L"1440p", L"2160p (4K)" }, clampIni("resolution_scale", 1, 1, 3) - 1,
               L"The game renders at this resolution.");
+        Combo(kUltrawide, L"Picture shape", { L"16:9 (original)", L"Automatic", L"21:9", L"32:9" }, clampIni("ultrawide", 1, 0, 3),
+              L"Wider screens see more at the sides. Menus stay in the middle.");
+        Check(kWideScenes, L"Wide story scenes", ini.Get("ultrawide_scenes", 1) != 0,
+              L"Off: story scenes stay 16:9, the shape they were made for.");
         // As options.h (kGameCameraFov, kMinCameraFov, kMaxCameraFov).
 #if GAME_QT
         Slider(kFov, L"Field of view", 60, 110, clampIni("field_of_view", 81, 60, 110), L"\u00B0",
@@ -1568,6 +1586,23 @@ namespace
               L"A look laid over the final picture.");
         Slider(kFilterStrength, L"Filter strength", 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%", L"How strong the screen filter is.");
         Check(kAniso, L"16x texture filtering", ini.Get("anisotropic_filtering", 1) != 0, L"Sharper floors and walls seen at an angle; costs very little.");
+
+#if GAME_QT
+        // The game's own colour filter and effects (qt_filters.cpp, as options.h and the F1 menu's Effects page).
+        AddSection(L"Effects", L"The game's own colour filter, glow, blur and camera shake.");
+        Combo(kGameLook, L"Game look", { L"Original (each level's own)", L"Off", L"Cold stone", L"Murky green", L"Ash grey", L"Warm dusk",
+                                         L"Old gold", L"Dark amber", L"Pale light", L"Old photograph" }, clampIni("game_look", 0, 0, 9),
+              L"The game's own colour filter. Every level has its look; pick one to have it everywhere.");
+        Slider(kLookStrength, L"Look strength", 0, 100, clampIni("game_look_strength", 100, 0, 100), L"%", L"100% is the game's own.");
+        Slider(kWarmTone, L"Warm tone", 0, 100, clampIni("effect_warm_tone", 100, 0, 100), L"%",
+               L"The brown tint over the whole game. 100% is the game's own, 0% is neutral.");
+        Slider(kBloom, L"Glow", 0, 100, clampIni("effect_bloom", 100, 0, 100), L"%", L"The glow and glare round bright lights. 100% is the game's own.");
+        Slider(kDof, L"Depth of field", 0, 100, clampIni("effect_depth_of_field", 100, 0, 100), L"%",
+               L"The blur of what is out of focus. 100% is the game's own.");
+        Slider(kMotionBlur, L"Motion blur", 0, 100, clampIni("effect_motion_blur", 100, 0, 100), L"%",
+               L"The blur when the camera moves. 100% is the game's own.");
+        Slider(kShake, L"Camera shake", 0, 100, clampIni("effect_camera_shake", 100, 0, 100), L"%", L"From hits and explosions. 100% is the game's own.");
+#endif
 
         AddSection(L"Performance", L"Frame rate and shader loading.");
         int fps = ini.Get("fps", GAME_DWG3 ? 60 : 30), fpsIndex = -1;
@@ -1608,6 +1643,10 @@ namespace
 #endif
         Slider(kDeadLeft, L"Left stick dead zone", 0, 50, clampIni("stick_deadzone_left", 0, 0, 50), L"%", L"Turn it up if you drift without touching the stick. 0 is the game's own.");
         Slider(kDeadRight, L"Right stick dead zone", 0, 50, clampIni("stick_deadzone_right", 0, 0, 50), L"%", L"Turn it up if the camera turns by itself. 0 is the game's own.");
+#if GAME_QT
+        Combo(kStickAim, L"Stick aiming", { L"Original", L"Smooth", L"Linear" }, clampIni("stick_aim", 1, 0, 2),
+              L"Smooth and Linear turn at once, with no build-up. Smooth is gentler near the middle.");
+#endif
         Check(kMouseAim, L"Mouse aim", ini.Get("mouse_aim", 1) != 0, L"Play with WASD and the mouse: the mouse turns the camera and aims.");
         Slider(kSensitivity, L"Mouse sensitivity", 1, 200, ini.Get("mouse_sensitivity", 50), L"", L"How far the camera turns when the mouse moves.");
         Check(kInvertY, L"Invert mouse Y", ini.Get("mouse_invert_y", 0) != 0, L"Moving the mouse up looks down.");

@@ -81,6 +81,46 @@ The camera on screen is at [0x825A1344]: +2548 eye, +2560 look-at, +2608 vertica
 The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / right against the body (left positive),
 +3320 state, +3356 stance, +3332 aiming. `sub_821C6478(player, angles)` adds to them; `sub_821C07A8` applies the limits.
 
+## Ultrawide (`ultrawide`, `ultrawide_scenes` in qt.ini)
+
+0 = 16:9, 1 = as the screen or window (default), 2 = 21:9, 3 = 32:9; the method is Afro Samurai's. The game still draws
+1280x720; the picture is shown stretched, with more pixels across, and `sub_8223EE30` gets an aspect (+2612) that much
+wider for each camera whose own is 16:9. Without the 3D camera for 0.3 s (films, loading) the picture is 16:9.
+Through a scope it is 16:9 too: the scope's picture has a round hole and was made for that shape. Log lines start "Ultrawide:".
+
+The HUD, crosshair and menus (`qt_hud.cpp`) stay in the middle 16:9. Everything flat uses one projection, camera +4728
+(0..1280, 0..-720), set through `sub_82224110(1, matrix)`; it is narrowed there. `sub_822256E0` draws one part of a model:
+a part that comes out 1200 or more across (menu backgrounds, scene bars, "game over") gets the full projection back. In the
+disc's files such parts are 1280 across and the next widest 1024. Fades (`sub_82118148`) have their own matrices.
+`sub_82147D40` is the game's "world point to screen", given to scripts as well (`sub_82264900`); its x is spread out again so
+that markers stay on their target. QT_WIDE_HUD=1 leaves the HUD stretched, to compare. **Not played yet.**
+
+## Stick aiming (`stick_aim` in qt.ini)
+
+0 = the game's own, 1 = smooth (default), 2 = linear; `qt_stick.cpp`, log lines start "Stick:". The game's feel comes from a
+30% dead zone for each axis that is full at 70% (`sub_82318580`), a steep curve (`sub_821576B0`: half way = 12% of the speed),
+and a speed that builds up while the stick is held (`sub_821E68A8`, sight 0x825A0FF8 +2660). The numbers are in
+`media/config/global/client.bin`, `sight\type(n)`: aiming is 2.2 / 2.0 degrees a 1/30 s step, building up by 0.12 a step.
+The hook takes the stick straight from `input.cpp` and keeps the top speeds, the game's sensitivity and its invert settings.
+The hook was compared with the game's own function off the PC (same directions and top speed). **Not played yet.**
+
+## The game's own colour filter and effects (`game_look`, `effect_*` in qt.ini)
+
+`qt_filters.cpp`, the Effects page of the launcher and F1 menu, log lines start "Filters:" and "Effects:". Defaults are the
+game's own; each strength is scaled only for the call that draws it.
+
+- Colour filter: `sub_82117668`, seven words at 0x8259407C: contrast, brightness, saturation (0 = unchanged, -1 = grey), red,
+  green, blue, blend (0-20, shaders in `adjustimagequality`; 7 = soft light, 5 = overlay). `sub_8211BCE0` fills them from the
+  level's environment (`ldm*.bin` in the packs). `exp_set_saturation` (`sub_82262C48`) drains the colour at "game over".
+- Warm tone: `sub_82117BB8`, nine floats at 0x82594058 (shadow, gamma, highlight for red, green, blue), read once from
+  `client.bin`, `scenegraph_common(2)`. The disc also has (1) with 1.13 / 1.0 / 0.9 and (0) with 1 / 1 / 1; the game uses neither.
+- Glow: `sub_82115540`, object +1644; star glare: `sub_82114C30`, +1656 (same slider).
+- Depth of field: `sub_821102C0`, 0x82593F48. Motion blur of the camera: `sub_8210E1E0`, 0x82593E24. The radial blur of
+  some moves is something else and is left alone.
+- Camera shake: `sub_822386E0` starts one; +36 to +104 are its distances and angles. `sub_82238890` plays it.
+
+The looks were previewed off the PC with the shader's own formula. **Not played yet.**
+
 ## How the game times itself
 
 `sub_8224A940` returns each frame's step in 30 FPS frames, from the real time of the last frame (0x825A14F4), but
@@ -109,3 +149,27 @@ look, over the user's artwork.
 
 `launcher/game.ico`, `launcher/launcher_banner.png` and `docs/banner.jpg` are the user's own
 pictures (icon 03, artwork 03, artwork 03).
+
+## The two discs
+
+The European disc (media ID 33FF9E9E, 2,252 files, `pack/EU`) and the USA disc (En,Fr; 5B7729FE, 2,219 files,
+`pack/OTHER`) hold the same game: files both have are the same size, and the two `default.xex` are one source linked
+twice. 10,763 of 10,792 `.pdata` functions are the same instructions at other addresses (the rest are small
+helpers and two library functions). Global data (0x8253.... up) is at the same addresses, the messages are 16
+bytes lower, and other constants move by a few bytes.
+
+- `tools/build.py` reads the entry point from `game/extracted/default.xex` (`disc_version`) and passes
+  `-DQT_DISC=usa` or `europe`. That picks `config/QT_config_usa.toml` + `QT_switch_tables_usa.toml` and defines
+  `QT_DISC_USA`. A build is for one disc; `module.cpp` refuses the other's `default.xex`.
+- `runtime/src/qt_disc.h` renames the hooked functions. Write hooks with the European addresses and **add a line there
+  for every new `sub_` the runtime hooks or calls**, or the USA build links to nothing or, worse, to another function.
+- The game picks its folder from XGetGameRegion (European sub_82147A28): 0xFF gives `OTHER` with English / French,
+  0xFFFF (what the European build answers) gives `EU`. So the USA build answers 0xFF, and lists only its languages.
+- How the addresses were found: compare each `.pdata` function with its branch targets and `lis`-pair offsets masked,
+  first in order, then through the call targets of matched pairs (no pair disagreed). Data: the same `lis` pair in both
+  copies. The USA switch tables are the European ones moved; the two finder tools on the USA program give the same 115,
+  the 116th is the one done by hand.
+- Any other version (Japan): XenonRecomp looks for the register save/restore helpers at the config's addresses before it
+  translates anything (`ConfigMatchesImage` in the patch), and `build.py` turns a miss into the "WRONG DISC:" message
+  that Setup shows. `prepare_game.py` prints the disc's region, media ID and hash into the log.
+- Issue 1 (26 Dec 2026) came from a disc with 2,219 files, 7.25 GB, so the USA one.

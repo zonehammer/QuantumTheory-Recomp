@@ -89,6 +89,18 @@ set(QT_ROOT ${CMAKE_CURRENT_SOURCE_DIR})
 set(XR_DIR ${QT_ROOT}/thirdparty/XenonRecomp)
 set(QT_GENERATED_DIR ${QT_ROOT}/generated/ppc)
 
+# Which disc game/extracted came from: tools/build.py reads it from default.xex. The two programs
+# are the same code at other addresses (runtime/src/qt_disc.h).
+set(QT_DISC "europe" CACHE STRING "The disc's version: europe or usa")
+if(QT_DISC STREQUAL "usa")
+    set(QT_CONFIG ${QT_ROOT}/config/QT_config_usa.toml)
+    add_compile_definitions(QT_DISC_USA=1)
+elseif(QT_DISC STREQUAL "europe")
+    set(QT_CONFIG ${QT_ROOT}/config/QT_config.toml)
+else()
+    message(FATAL_ERROR "QT_DISC is '${QT_DISC}': it can be europe or usa")
+endif()
+
 # CI: build and link the whole runtime against a tiny stand-in for the generated
 # code (ci/stub_ppc), so Windows builds can be checked without any game files.
 option(QT_CI_STUB "Build against ci/stub_ppc instead of generated/ppc (no game files needed)" OFF)
@@ -163,7 +175,7 @@ else()
     endif()
     add_custom_target(recompile
         COMMAND ${CMAKE_COMMAND} -E make_directory ${QT_GENERATED_DIR}
-        COMMAND ${QT_RECOMPILER} ${QT_ROOT}/config/QT_config.toml ${XR_DIR}/XenonUtils/ppc_context.h
+        COMMAND ${QT_RECOMPILER} ${QT_CONFIG} ${XR_DIR}/XenonUtils/ppc_context.h
         WORKING_DIRECTORY ${QT_ROOT}/config
         DEPENDS ${QT_RECOMPILER_DEPENDS}
         COMMENT "Recompiling game/extracted/default.xex into generated/ppc (re-run CMake configure afterwards)"

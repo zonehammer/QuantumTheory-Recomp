@@ -40,7 +40,18 @@ namespace qt::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ 0 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ GAME_QT ? 1 : 0 }, s_wideScenes{ 1 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_stickAim{ 1 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
+#if GAME_QT
+        std::atomic<int> s_effects[kEffectCount] = { kEffects[0].own, kEffects[1].own, kEffects[2].own, kEffects[3].own,
+                                                     kEffects[4].own, kEffects[5].own, kEffects[6].own };
+        int EffectIndex(const char* key)
+        {
+            for (int i = 0; i < kEffectCount; i++)
+                if (!std::strcmp(key, kEffects[i].key))
+                    return i;
+            return -1;
+        }
+#endif
         // qt.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
         // launcher settings "not saving"). An older copy in the current folder
@@ -276,6 +287,12 @@ namespace qt::options
         std::fprintf(f, "aim_view = %d\n", s_aimView.load());
         std::fprintf(f, "# crosshair_size: %d-%d %% (100 = the game's own)\n", kMinCrosshair, kMaxCrosshair);
         std::fprintf(f, "crosshair_size = %d\n", s_crosshair.load());
+        std::fprintf(f, "# stick_aim: aiming with a controller - 0 = the game's own (builds up speed), 1 = smooth, 2 = linear\n");
+        std::fprintf(f, "stick_aim = %d\n", s_stickAim.load());
+        std::fprintf(f, "# game_look: the game's colour filter - 0 = each level's own, 1 = off, 2-%d = the look of one of its levels everywhere\n", kLookCount - 1);
+        std::fprintf(f, "# game_look_strength, effect_*: the game's own effects, 0 (off) to 100 (as designed)\n");
+        for (int i = 0; i < kEffectCount; i++)
+            std::fprintf(f, "%s = %d\n", kEffects[i].key, s_effects[i].load());
 #endif
 #else
         std::fprintf(f, "camera_fov = %d\n", s_cameraFov.load());
@@ -305,9 +322,16 @@ namespace qt::options
         std::fprintf(f, "# fov: horizontal field of view in degrees at 16:9, 60-130 (90 = the game's own)\n");
         std::fprintf(f, "fov = %d\n", s_fov.load());
 #endif
-#if GAME_WET || GAME_DS || GAME_FR
+#if GAME_WET || GAME_DS || GAME_FR || GAME_QT
+#if GAME_QT
+        std::fprintf(f, "# ultrawide: the picture's shape - 0 = 16:9, 1 = as wide as the screen or window, 2 = 21:9, 3 = 32:9\n");
+        std::fprintf(f, "ultrawide = %d\n", s_widescreen.load());
+        std::fprintf(f, "# ultrawide_scenes: 1 = story scenes too, 0 = those stay 16:9 (their framing was made for it)\n");
+        std::fprintf(f, "ultrawide_scenes = %d\n", s_wideScenes.load());
+#else
         std::fprintf(f, "# widescreen: 1 = fill wider screens and windows (21:9, 32:9) instead of 16:9 with bars\n");
         std::fprintf(f, "widescreen = %d\n", s_widescreen.load());
+#endif
 #endif
 #if GAME_WET || GAME_DS || GAME_FR
         std::fprintf(f, "# widescreen_hud: 1 = keep the HUD and menus 16:9 in the middle of a wider screen, 0 = stretch them\n");
@@ -622,7 +646,9 @@ namespace qt::options
                 else if (!std::strcmp(key, "screen_filter")) s_screenFilter = (value == 4 || (value >= 6 && value <= 8)) ? 0 : Clamp(value, 0, 9);   // 4, 6-8: not offered
                 else if (!std::strcmp(key, "screen_filter_strength")) s_screenFilterStrength = Clamp(value, 0, 100);
                 else if (!std::strcmp(key, "fov")) s_fov = Clamp(value, 60, 130);
-                else if (!std::strcmp(key, "widescreen")) s_widescreen = value != 0;
+                else if (!GAME_QT && !std::strcmp(key, "widescreen")) s_widescreen = value != 0;
+                else if (!std::strcmp(key, "ultrawide_scenes")) s_wideScenes = value != 0;
+                else if (GAME_QT && !std::strcmp(key, "ultrawide")) s_widescreen = std::clamp(int(value), 0, 3);
                 else if (!std::strcmp(key, "widescreen_hud")) s_widescreenHud = value != 0;
                 else if (!std::strcmp(key, "hide_borders")) s_hideBorders = value != 0;
                 else if (!std::strcmp(key, "vsync")) s_vsync = value != 0;
@@ -645,7 +671,9 @@ namespace qt::options
 #endif
 #if GAME_QT
                 else if (!std::strcmp(key, "aim_view")) s_aimView = Clamp(value, kMinAimView, kMaxAimView);
+                else if (!std::strcmp(key, "stick_aim")) s_stickAim = Clamp(value, 0, 2);
                 else if (!std::strcmp(key, "crosshair_size")) s_crosshair = Clamp(value, kMinCrosshair, kMaxCrosshair);
+                else if (const int effect = EffectIndex(key); effect >= 0) s_effects[effect] = Clamp(value, 0, kEffects[effect].highest);
 #endif
                 else if (!std::strcmp(key, "effects_30fps")) s_effects30 = value != 0;
                 else if (!std::strcmp(key, "gpu_wait")) s_gpuWait = value != 0;
@@ -685,7 +713,7 @@ namespace qt::options
         s_outfit = 0;
         s_hair = 0;
 #endif
-#if !(GAME_DS || GAME_FR)
+#if !(GAME_DS || GAME_FR || GAME_QT)   // Quantum Theory: qt_camera.cpp
         s_widescreen = false;
 #endif
         s_hideBorders = false;
@@ -903,6 +931,10 @@ namespace qt::options
     int Fov() { return s_fov.load(std::memory_order_relaxed); }
     bool Widescreen() { return s_widescreen.load(std::memory_order_relaxed) != 0; }
     void SetWidescreen(bool v) { s_widescreen = v; Save(); }
+    int Ultrawide() { return s_widescreen.load(std::memory_order_relaxed); }
+    bool UltrawideScenes() { return s_wideScenes.load(std::memory_order_relaxed) != 0; }
+    void SetUltrawideScenes(bool v) { s_wideScenes = v; Save(); }
+    void SetUltrawide(int v) { s_widescreen = std::clamp(v, 0, 3); Save(); }
     bool WidescreenHud() { return s_widescreenHud.load(std::memory_order_relaxed) != 0; }
     void SetWidescreenHud(bool v) { s_widescreenHud = v; Save(); }
     bool HideBorders() { return s_hideBorders.load(std::memory_order_relaxed) != 0; }
@@ -925,8 +957,11 @@ namespace qt::options
     {
         int v = s_language.load(std::memory_order_relaxed);
         if (v)
-            return v;
+            return !QT_DISC_USA || v == 4 ? v : 1;
         // Automatic: the Windows display language, when the game has it.
+#if QT_DISC_USA
+        return os::UserLanguageId() == 0x0C ? 4 : 1;   // French, else English: all that disc has
+#endif
         int windows = os::UserLanguageId();   // primary language id (LANG_*)
         switch (windows)
         {
@@ -981,6 +1016,16 @@ namespace qt::options
     void SetEffects30(bool v) { s_effects30 = v; Save(); }
     int AimView() { return s_aimView.load(std::memory_order_relaxed); }
     void SetAimView(int v) { s_aimView = Clamp(v, kMinAimView, kMaxAimView); Save(); }
+    int StickAim() { return s_stickAim.load(std::memory_order_relaxed); }
+    void SetStickAim(int v) { s_stickAim = Clamp(v, 0, 2); Save(); }
+#if GAME_QT
+    int EffectValue(Effect effect) { return s_effects[effect].load(std::memory_order_relaxed); }
+    void SetEffectValue(Effect effect, int v)
+    {
+        s_effects[effect] = Clamp(v, 0, kEffects[effect].highest);
+        Save();
+    }
+#endif
     int CrosshairSize() { return s_crosshair.load(std::memory_order_relaxed); }
     void SetCrosshairSize(int v) { s_crosshair = Clamp(v, kMinCrosshair, kMaxCrosshair); Save(); }
     int CameraFov() { return s_cameraFov.load(std::memory_order_relaxed); }

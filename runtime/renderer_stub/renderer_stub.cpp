@@ -30,6 +30,9 @@ namespace qt::renderer
     uint32_t ReadRegister(uint32_t) { return 0; }
     float DisplayAspect() { return 16.0f / 9.0f; }
     void NoteGameplayView() {}
+    void NoteStoryScene(bool) {}
+    void NoteScope(bool) {}
+    float PictureWide() { return 1.0f; }
     void SaveScreenshot() {}
     void SaveWindowPicture() {}
     void RefreshOverlay() {}

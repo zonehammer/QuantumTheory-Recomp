@@ -14,3 +14,5 @@
 #define GAME_LP2 0
 #define GAME_DWG3 0   // the template this repo was copied from
 #define GAME_QT 1
+
+#include "qt_disc.h"

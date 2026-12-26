@@ -274,9 +274,22 @@ namespace
     std::unique_ptr<xe::gpu::GraphicsSystem> s_graphics;
     uint32_t s_resolutionScale = 1;   // rendering resolution = 1280x720 x this
 
+#if GAME_QT
+    // The picture's shape if one is chosen (21:9 as such screens have it: 2560x1080), else 0.
+    float ChosenAspect()
+    {
+        const int pick = qt::options::Ultrawide();
+        return pick == 2 ? 64.0f / 27 : pick == 3 ? 32.0f / 9 : 0;
+    }
+#endif
+
     // Width / height of the main monitor (16:9 if unknown).
     float ScreenAspect()
     {
+#if GAME_QT
+        if (const float chosen = ChosenAspect(); chosen != 0)
+            return chosen;
+#endif
 #if XE_PLATFORM_WIN32
         int x, y, w, h;
         if (!qt::os::GameDisplayRect(x, y, w, h))
@@ -1918,15 +1931,18 @@ namespace
             if (!BeginRows("general"))
                 return;
             {
-                static const int kIds[] = { 0, 1, 3, 4, 5, 6 };
+#if QT_DISC_USA
+                static const char* kNames[] = { "Automatic (Windows)", "English", "Fran\xC3\xA7" "ais" };
+#else
                 static const char* kNames[] = { "Automatic (Windows)", "English", "Deutsch", "Fran\xC3\xA7" "ais",
                                                 "Espa\xC3\xB1" "ol", "Italiano" };
+#endif
                 int setting = qt::options::LanguageSetting(), pick = 0;
-                for (int i = 0; i < 6; i++)
-                    if (kIds[i] == setting)
+                for (int i = 0; i < kDiscLanguageCount; i++)
+                    if (kDiscLanguages[i] == setting)
                         pick = i;
-                if (RowCombo("Language", &pick, kNames, 6, "Text in the menus and subtitles. Takes effect at the next start."))
-                    qt::options::SetLanguage(kIds[pick]);
+                if (RowCombo("Language", &pick, kNames, kDiscLanguageCount, "Text in the menus and subtitles. Takes effect at the next start."))
+                    qt::options::SetLanguage(kDiscLanguages[pick]);
             }
 #if GAME_DWG3
             {
@@ -2056,6 +2072,20 @@ namespace
                 if (qt::options::ResolutionScale() != qt::options::RunningResolutionScale())
                     Note("Restart the game to change the resolution.");
             }
+#if GAME_QT
+            {
+                static const char* const kNames[] = { "16:9 (original)", "Automatic", "21:9", "32:9" };
+                int pick = qt::options::Ultrawide();
+                if (RowCombo("Picture shape", &pick, kNames, 4, "Wider screens see more at the sides. Menus stay in the middle. Sharpest after a restart."))
+                    qt::options::SetUltrawide(pick);
+                if (pick)
+                {
+                    bool scenes = qt::options::UltrawideScenes();
+                    if (RowCheck("Wide story scenes", &scenes, "Off: story scenes stay 16:9, the shape they were made for."))
+                        qt::options::SetUltrawideScenes(scenes);
+                }
+            }
+#endif
 #if GAME_DS || GAME_FR
             {
                 bool wide = qt::options::Widescreen();
@@ -2288,6 +2318,43 @@ namespace
             EndRows();
         }
 
+#if GAME_QT
+        // The game's own colour filter and effects (qt_filters.cpp).
+        void TabEffects()
+        {
+            if (!BeginRows("effects"))
+                return;
+            using namespace qt::options;
+            auto strength = [](const char* label, Effect effect, const char* help) {
+                const int now = EffectValue(effect);
+                int pick = now;
+                Row(label, help);
+                ImGui::PushID(int(effect));
+                Slider("##effect", &pick, 0, 100, "%d%%");
+                ImGui::PopID();
+                if (pick != now)
+                    SetEffectValue(effect, pick);
+            };
+            int look = EffectValue(kGameLook);
+            if (RowCombo("Game look", &look, kLookNames, kLookCount, "The game's own colour filter. Every level has its look; pick one to have it everywhere."))
+                SetEffectValue(kGameLook, look);
+            if (look != 1)
+                strength("Look strength", kLookStrength, "100% is the game's own.");
+            strength("Warm tone", kWarmTone, "The brown tint over the whole game. 100% is the game's own, 0% is neutral.");
+            strength("Glow", kBloom, "The glow and glare round bright lights. 100% is the game's own.");
+            strength("Depth of field", kDepthOfField, "The blur of what is out of focus. 100% is the game's own.");
+            strength("Motion blur", kMotionBlurStrength, "The blur when the camera moves. 100% is the game's own.");
+            strength("Camera shake", kShakeStrength, "From hits and explosions, from the next shake on. 100% is the game's own.");
+            bool changed = false;
+            for (int i = 0; i < kEffectCount; i++)
+                changed |= EffectValue(Effect(i)) != kEffects[i].own;
+            if (changed && RowButton("Effects", "Reset", "Everything on this page back to the game's own."))
+                for (int i = 0; i < kEffectCount; i++)
+                    SetEffectValue(Effect(i), kEffects[i].own);
+            EndRows();
+        }
+#endif
+
         void TabPerformance()
         {
             if (!BeginRows("performance"))
@@ -2435,6 +2502,15 @@ namespace
                 Slider("##deadr", &deadPick, 0, 50, "%d%%");
                 if (deadPick != dead)
                     qt::options::SetStickDeadzoneRight(deadPick);
+#if GAME_QT
+                {
+                    int feel = qt::options::StickAim();
+                    static const char* kFeels[] = { "Original", "Smooth", "Linear" };
+                    if (RowCombo("Stick aiming", &feel, kFeels, 3,
+                                 "Smooth and Linear turn at once, with no build-up. Smooth is gentler near the middle. The top speed is the game's own."))
+                        qt::options::SetStickAim(feel);
+                }
+#endif
 #if GAME_DS
                 bool god = qt::options::GodMode();
                 if (RowCheck("God mode", &god, "For testing: the game's own cheat - you take no damage."))
@@ -2610,6 +2686,9 @@ namespace
                 { "General", "Language, button prompts and saves.", [&] { TabGeneral(); } },
                 { "Display", "Window, resolution and V-Sync.", [&] { TabDisplay(); } },
                 { "Graphics", "Anti-aliasing, scaling and the look of the picture.", [&] { TabGraphics(); } },
+#if GAME_QT
+                { "Effects", "The game's own colour filter, glow, blur and camera shake.", [&] { TabEffects(); } },
+#endif
                 { "Performance", "Frame rate and shader loading.", [&] { TabPerformance(); } },
                 { "Controls", "Controller, mouse and keyboard.", [&] { TabControls(); } },
 #if GAME_LP2
@@ -3745,6 +3824,13 @@ namespace qt::renderer
     static std::atomic<uint64_t> s_gameplayViewNs{ 0 };
     void NoteGameplayView() { s_gameplayViewNs.store(qt::os::MonotonicNs(), std::memory_order_relaxed); }
 
+    static std::atomic<float> s_pictureWide{ 1.0f };
+    static std::atomic<bool> s_scene{ false };
+    void NoteStoryScene(bool shown) { s_scene.store(shown, std::memory_order_relaxed); }
+    static std::atomic<bool> s_scope{ false };
+    void NoteScope(bool used) { s_scope.store(used, std::memory_order_relaxed); }
+    float PictureWide() { return s_pictureWide.load(std::memory_order_relaxed); }
+
     float DisplayAspect()
     {
         constexpr float k169 = 16.0f / 9.0f;
@@ -3758,6 +3844,16 @@ namespace qt::renderer
             static std::atomic<int> s_last{ -1 }, s_changes{ 0 };
             if (s_last.exchange(gameplay) != int(gameplay) && s_changes.fetch_add(1) < 60)
                 qt::renderer_host::Log(gameplay ? "Widescreen: gameplay view on" : "Widescreen: gameplay view off");
+        }
+#elif GAME_QT
+        // Films, screens without the 3D camera and scopes stay 16:9 (qt_camera.cpp).
+        const bool gameplay = qt::os::MonotonicNs() - s_gameplayViewNs.load(std::memory_order_relaxed) < 300000000ull &&
+                              !s_scope.load(std::memory_order_relaxed) &&
+                              (!s_scene.load(std::memory_order_relaxed) || qt::options::UltrawideScenes());
+        {
+            static std::atomic<int> s_last{ -1 }, s_changes{ 0 };
+            if (s_last.exchange(gameplay) != int(gameplay) && s_changes.fetch_add(1) < 60)
+                qt::renderer_host::Log(gameplay ? "Ultrawide: 3D view on" : "Ultrawide: 3D view off (16:9)");
         }
 #else
         constexpr bool gameplay = true;
@@ -3773,10 +3869,17 @@ namespace qt::renderer
                 if (float(w) / float(h) > 4.0f)
                     w = h * 4;   // wider than 36:9 isn't worth it
             }
+#if GAME_QT
+            if (const float chosen = ChosenAspect(); chosen != 0)
+                w = uint32_t(1080 * chosen + 0.5f), h = 1080;   // with bars where the screen has another shape
+#endif
         }
 #endif
         xe::gpu::qt_display_aspect_x.store(w, std::memory_order_relaxed);
         xe::gpu::qt_display_aspect_y.store(h, std::memory_order_relaxed);
+#if GAME_QT
+        s_pictureWide.store(float(w) / float(h) / k169, std::memory_order_relaxed);
+#endif
         // The HUD (drawn after the final composite) stays 16:9 in the middle.
         xe::gpu::qt_hud_squeeze.store(qt::options::WidescreenHud() ? (16.0f / 9.0f) * float(h) / float(w) : 1.0f,
                                        std::memory_order_relaxed);

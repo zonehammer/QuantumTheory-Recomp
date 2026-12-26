@@ -1420,6 +1420,9 @@ namespace qt
         return user == 0;   // controllers, keyboard and mouse are all player 1
     }
 
+    static std::atomic<uint64_t> s_lookSticks{ 0 };   // LookPad: lx, ly, rx, ry
+    static std::atomic<bool> s_lookByHand{ true };
+
     bool HostPadGetState(uint32_t user, HostPadState& out)
     {
         out = {};
@@ -1516,9 +1519,11 @@ namespace qt
         s_scriptLy = s_scriptRunning ? kly : int16_t(0);
         extra |= scripted;
         Replaying().Now(extra, out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
+        const int16_t scriptedRx = krx, scriptedRy = kry;
 #ifdef _WIN32
         extra |= KeyboardButtons(out.leftTrigger, out.rightTrigger, klx, kly, krx, kry);
 #endif
+        const bool lookByHand = krx == scriptedRx && kry == scriptedRy;
         // Keyboard / mouse sticks win over a resting controller stick.
         auto merge = [](int16_t& pad, int16_t kb) {
             if (kb && std::abs(int(kb)) > std::abs(int(pad)))
@@ -1566,9 +1571,23 @@ namespace qt
             out.leftTrigger = out.rightTrigger = 0;
             out.lx = out.ly = out.rx = out.ry = 0;
         }
+        s_lookSticks.store(uint64_t(uint16_t(out.lx)) | uint64_t(uint16_t(out.ly)) << 16 |
+                           uint64_t(uint16_t(out.rx)) << 32 | uint64_t(uint16_t(out.ry)) << 48, std::memory_order_relaxed);
+        s_lookByHand.store(lookByHand, std::memory_order_relaxed);
         LogButtons(out.buttons);
         Recording().Note(out);
         return true;
+    }
+
+    bool LookPad(HostPadState& out)
+    {
+        const uint64_t sticks = s_lookSticks.load(std::memory_order_relaxed);
+        out = {};
+        out.lx = int16_t(sticks);
+        out.ly = int16_t(sticks >> 16);
+        out.rx = int16_t(sticks >> 32);
+        out.ry = int16_t(sticks >> 48);
+        return s_lookByHand.load(std::memory_order_relaxed);
     }
 
     bool OverlayPadState(HostPadState& out)

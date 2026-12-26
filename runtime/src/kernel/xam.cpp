@@ -22,7 +22,13 @@ using namespace qt;
 // Console / title info
 // ---------------------------------------------------------------------------
 GUEST_IMPORT(XGetLanguage) { Ret(ctx, uint32_t(options::Language())); }   // qt.ini language
+#if QT_DISC_USA
+// Both discs' programs pick their folder by this: 0xFF = media/pack/OTHER, English or French; most
+// other answers = media/pack/EU, which only the European disc has (sub_82147A28 in that one).
+GUEST_IMPORT(XGetGameRegion) { Ret(ctx, 0x00FF); } // a North American console
+#else
 GUEST_IMPORT(XGetGameRegion) { Ret(ctx, 0xFFFF); } // region free
+#endif
 
 GUEST_IMPORT(XamGetExecutionId)
 {

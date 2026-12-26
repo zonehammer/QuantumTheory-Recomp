@@ -41,17 +41,20 @@ Taken with F12 at 1440p, with a field of view of 110 degrees.
 | **Resolution** | 720p, 1440p or 4K |
 | **Field of view** | 60 to 110 degrees (the game's own is 81), changes straight away |
 | **View while aiming** | See 80 to 200% of what the game shows while you hold aim, for less (or more) zoom |
+| **Ultrawide** | 21:9, 32:9 or the shape of your screen: a wider view, with the HUD and menus unstretched in the middle |
+| **Stick aiming** | Turns at once instead of building up speed. Smooth, Linear or the game's Original |
 | **Crosshair** | 25 to 150% of its own size |
 | **V-Sync and pacing** | Each frame is shown for the same number of screen refreshes when the frame rate divides evenly into your monitor's; V-Sync can be switched while you play |
 | **Mouse aim** | The mouse turns the camera directly, not through a pretend stick; or play with WASD and your own key bindings |
 | **Button prompts** | A B X Y, PlayStation or keyboard / mouse, in the menus, the HUD, the tutorials and the Controls screen, with a picture of the matching controller or your own keys; picked automatically or by you |
 | **Picture** | FXAA and SMAA, AMD FSR and CAS, NVIDIA NIS, 16x texture filtering, brightness, contrast, gamma, colour and screen filters |
+| **The game's own look** | Its colour filter as you like it: each level's own, off, or one of eight looks from the game everywhere; and sliders for its warm tone, glow, depth of field, motion blur and camera shake |
 | **Controls** | Controllers with adjustable stick dead zones, vibration, and a controller test |
 | **Cheats** | God mode, infinite ammo and one-hit kills, all off unless you turn them on |
 | **Launcher and F1 menu** | In the game's own style; both work with a controller (Back + Start opens the F1 menu) |
 | **DLC** | Adds your own downloadable content from your console's package files |
 | **Saves** | Backed up when you start the game; import them from Xenia or another PC |
-| **Languages** | English, German, French, Spanish and Italian |
+| **Languages** | European disc: English, German, French, Spanish and Italian. USA disc: English and French |
 
 ## Status
 
@@ -59,12 +62,23 @@ Taken with F12 at 1440p, with a field of view of 110 degrees.
 runs at the right speed at 120 FPS in 4K. Nobody has played it from start to finish yet, so please
 [report](https://github.com/zonehammer/QuantumTheory-Recomp/issues) what you find.
 
-Not tested yet: the later chapters, DLC, and handheld PCs. There is no online play.
+Not tested yet: the later chapters, the USA disc past the opening, how the HUD looks on 21:9 and 32:9, DLC, and
+handheld PCs. There is no online play.
+
+## What's new in 0.0.2
+
+- **The USA disc works** as well as the European one. Setup sees which one you have.
+- Ultrawide: 21:9, 32:9 or your screen's shape, with the HUD and menus unstretched in the middle.
+- Stick aiming without the build-up of speed (Smooth or Linear), or the game's Original.
+- The game's own colour filter and effects as options, on the new Effects page.
+- Setup says so straight away when a disc is a version it can't build.
 
 ## Installing (Windows 10/11, 64-bit)
 
-You need your own Quantum Theory disc image, or the folder of an already extracted disc, and about 12 GB of free space
-(the extracted disc takes 7 GB of it), besides the disc image itself.
+You need your own Quantum Theory disc image, or the folder of an already extracted disc: the **European** version
+(English, French, German, Spanish and Italian) or the **USA** version (English and French). Setup sees which one it is.
+The Japanese version has a different program and doesn't build. You also need about 12 GB of free space (the extracted
+disc takes 7 GB of it), besides the disc image itself.
 
 1. Download **QTSetup.exe** from the
    [latest release](https://github.com/zonehammer/QuantumTheory-Recomp/releases/latest).

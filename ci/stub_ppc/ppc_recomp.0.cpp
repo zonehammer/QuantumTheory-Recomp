@@ -668,6 +668,43 @@ PPC_FUNC_IMPL(__imp__sub_828E9CA8) {
 	PPC_FUNC_PROLOGUE();
 }
 
+// Overridden by qt_hud.cpp and qt_stick.cpp.
+PPC_FUNC_IMPL(__imp__sub_82147D40) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_82224110) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_822256E0) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_821E68A8) {
+	PPC_FUNC_PROLOGUE();
+}
+
+// Overridden by qt_filters.cpp.
+PPC_FUNC_IMPL(__imp__sub_82117668) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_82117BB8) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_82115540) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_82114C30) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_821102C0) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_8210E1E0) {
+	PPC_FUNC_PROLOGUE();
+}
+PPC_FUNC_IMPL(__imp__sub_822386E0) {
+	PPC_FUNC_PROLOGUE();
+}
+
 // Overridden by qt_fps.cpp and qt_camera.cpp.
 PPC_FUNC_IMPL(__imp__sub_821C07A8) {
 	PPC_FUNC_PROLOGUE();
