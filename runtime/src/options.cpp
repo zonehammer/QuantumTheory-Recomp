@@ -40,7 +40,7 @@ namespace qt::options
         std::atomic<bool> s_inCutscene{ false };
         std::atomic<int> s_videoMode{ 1 };
         int s_scale = 1, s_scaleRunning = 1;
-        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ GAME_QT ? 1 : 0 }, s_wideScenes{ 1 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
+        std::atomic<int> s_aa{ 0 }, s_filter{ 0 }, s_fullscreen{ 0 }, s_showFps{ 0 }, s_sharpness{ 50 }, s_filmGrain{ 100 }, s_fov{ 90 }, s_widescreen{ GAME_QT ? 1 : 0 }, s_wideScenes{ 1 }, s_widescreenHud{ 1 }, s_hideBorders{ 0 }, s_vsync{ 0 }, s_buttonPrompts{ 0 }, s_mouseAim{ 1 }, s_mouseSens{ 50 }, s_mouseInvert{ 0 }, s_mouseDirect{ 1 }, s_mouseNative{ 1 }, s_skipIntro{ 1 }, s_musicMode{ 0 }, s_musicVolume{ 80 }, s_musicShuffle{ 1 }, s_outfit{ 0 }, s_hair{ 0 }, s_skin{ 0 }, s_brightness{ 0 }, s_contrast{ 100 }, s_gamma{ 100 }, s_saturation{ 100 }, s_aniso{ 1 }, s_hdMap{ 1 }, s_voices{ 0 }, s_godMode2{ 0 }, s_infiniteSp2{ 0 }, s_boost{ 0 }, s_boost2{ 0 }, s_splitScreen{ 0 }, s_deadzoneLeft{ 0 }, s_deadzoneRight{ 0 }, s_autoBackup{ 1 }, s_shaderCache{ 1 }, s_asyncShaders{ 1 }, s_shaderPreload{ 0 }, s_adaptiveWatch{ 1 }, s_refreshGpuMemory{ 0 }, s_gpuWait{ 1 }, s_rov{ 0 }, s_vibration{ 1 }, s_achievementPopups{ 1 }, s_godMode{ 0 }, s_infiniteAmmo{ 0 }, s_infiniteEnergy{ 0 }, s_infiniteGauge{ 0 }, s_oneHitKills{ 0 }, s_infiniteTequila{ 0 }, s_fastBombs{ 0 }, s_cameraFov{ kGameCameraFov }, s_aimView{ 100 }, s_crosshair{ 100 }, s_stickAim{ 1 }, s_effects30{ 1 }, s_motionBlur{ 1 }, s_depthOfField{ 1 }, s_cameraShake{ 1 }, s_language{ 0 }, s_screenFilter{ 0 }, s_screenFilterStrength{ 100 };
         // qt.ini lives next to the exe, where the launcher edits it - not in
         // whatever folder the game was started from (two copies drifted apart:
         // launcher settings "not saving"). An older copy in the current folder
@@ -276,6 +276,8 @@ namespace qt::options
         std::fprintf(f, "aim_view = %d\n", s_aimView.load());
         std::fprintf(f, "# crosshair_size: %d-%d %% (100 = the game's own)\n", kMinCrosshair, kMaxCrosshair);
         std::fprintf(f, "crosshair_size = %d\n", s_crosshair.load());
+        std::fprintf(f, "# stick_aim: aiming with a controller - 0 = the game's own (builds up speed), 1 = smooth, 2 = linear\n");
+        std::fprintf(f, "stick_aim = %d\n", s_stickAim.load());
 #endif
 #else
         std::fprintf(f, "camera_fov = %d\n", s_cameraFov.load());
@@ -654,6 +656,7 @@ namespace qt::options
 #endif
 #if GAME_QT
                 else if (!std::strcmp(key, "aim_view")) s_aimView = Clamp(value, kMinAimView, kMaxAimView);
+                else if (!std::strcmp(key, "stick_aim")) s_stickAim = Clamp(value, 0, 2);
                 else if (!std::strcmp(key, "crosshair_size")) s_crosshair = Clamp(value, kMinCrosshair, kMaxCrosshair);
 #endif
                 else if (!std::strcmp(key, "effects_30fps")) s_effects30 = value != 0;
@@ -994,6 +997,8 @@ namespace qt::options
     void SetEffects30(bool v) { s_effects30 = v; Save(); }
     int AimView() { return s_aimView.load(std::memory_order_relaxed); }
     void SetAimView(int v) { s_aimView = Clamp(v, kMinAimView, kMaxAimView); Save(); }
+    int StickAim() { return s_stickAim.load(std::memory_order_relaxed); }
+    void SetStickAim(int v) { s_stickAim = Clamp(v, 0, 2); Save(); }
     int CrosshairSize() { return s_crosshair.load(std::memory_order_relaxed); }
     void SetCrosshairSize(int v) { s_crosshair = Clamp(v, kMinCrosshair, kMaxCrosshair); Save(); }
     int CameraFov() { return s_cameraFov.load(std::memory_order_relaxed); }

@@ -87,6 +87,10 @@ namespace qt::options
     void SetAimView(int v);
     int CrosshairSize();
     void SetCrosshairSize(int v);
+    // Quantum Theory, how the look stick turns the view (qt_stick.cpp): 0 = the game's own, which
+    // builds up speed, 1 = smooth (gentle near the middle), 2 = linear.
+    int StickAim();
+    void SetStickAim(int v);
     void SetVibration(bool v);
     bool GpuWait();
     void SetGpuWait(bool v);

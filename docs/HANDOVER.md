@@ -86,8 +86,23 @@ The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / rig
 0 = 16:9, 1 = as the screen or window (default), 2 = 21:9, 3 = 32:9; the method is Afro Samurai's. The game still draws
 1280x720; the picture is shown stretched, with more pixels across, and `sub_8223EE30` gets an aspect (+2612) that much
 wider for each camera whose own is 16:9. Without the 3D camera for 0.3 s (films, loading) the picture is 16:9.
-Log lines start "Ultrawide:". **Not played yet, and the HUD and in-game menus are still stretched**: their flat
-projection has to be found in the game's code and widened too.
+Through a scope it is 16:9 too: the scope's picture has a round hole and was made for that shape. Log lines start "Ultrawide:".
+
+The HUD, crosshair and menus (`qt_hud.cpp`) stay in the middle 16:9. Everything flat uses one projection, camera +4728
+(0..1280, 0..-720), set through `sub_82224110(1, matrix)`; it is narrowed there. `sub_822256E0` draws one part of a model:
+a part that comes out 1200 or more across (menu backgrounds, scene bars, "game over") gets the full projection back. In the
+disc's files such parts are 1280 across and the next widest 1024. Fades (`sub_82118148`) have their own matrices.
+`sub_82147D40` is the game's "world point to screen", given to scripts as well (`sub_82264900`); its x is spread out again so
+that markers stay on their target. QT_WIDE_HUD=1 leaves the HUD stretched, to compare. **Not played yet.**
+
+## Stick aiming (`stick_aim` in qt.ini)
+
+0 = the game's own, 1 = smooth (default), 2 = linear; `qt_stick.cpp`, log lines start "Stick:". The game's feel comes from a
+30% dead zone for each axis that is full at 70% (`sub_82318580`), a steep curve (`sub_821576B0`: half way = 12% of the speed),
+and a speed that builds up while the stick is held (`sub_821E68A8`, sight 0x825A0FF8 +2660). The numbers are in
+`media/config/global/client.bin`, `sight\type(n)`: aiming is 2.2 / 2.0 degrees a 1/30 s step, building up by 0.12 a step.
+The hook takes the stick straight from `input.cpp` and keeps the top speeds, the game's sensitivity and its invert settings.
+The hook was compared with the game's own function off the PC (same directions and top speed). **Not played yet.**
 
 ## How the game times itself
 

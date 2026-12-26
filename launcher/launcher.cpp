@@ -118,7 +118,7 @@ namespace
         kFps = 100, kUltrawide, kWideScenes, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kAntialiasing,
         kMouseAim, kMouseNative, kSensitivity, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight, kStickAim,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
         kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kAddDlc, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
@@ -558,6 +558,9 @@ namespace
         s_ini.Set("vibration", Checked(kVibration));
         s_ini.Set("stick_deadzone_left", Pos(kDeadLeft));
         s_ini.Set("stick_deadzone_right", Pos(kDeadRight));
+#if GAME_QT
+        s_ini.Set("stick_aim", Selected(kStickAim));
+#endif
         s_ini.Set("shader_cache", Checked(kShaderCache));
 #if !GAME_DWG3
         s_ini.Set("video_mode", Checked(kVideoMode));
@@ -1614,6 +1617,10 @@ namespace
 #endif
         Slider(kDeadLeft, L"Left stick dead zone", 0, 50, clampIni("stick_deadzone_left", 0, 0, 50), L"%", L"Turn it up if you drift without touching the stick. 0 is the game's own.");
         Slider(kDeadRight, L"Right stick dead zone", 0, 50, clampIni("stick_deadzone_right", 0, 0, 50), L"%", L"Turn it up if the camera turns by itself. 0 is the game's own.");
+#if GAME_QT
+        Combo(kStickAim, L"Stick aiming", { L"Original", L"Smooth", L"Linear" }, clampIni("stick_aim", 1, 0, 2),
+              L"Smooth and Linear turn at once, with no build-up. Smooth is gentler near the middle.");
+#endif
         Check(kMouseAim, L"Mouse aim", ini.Get("mouse_aim", 1) != 0, L"Play with WASD and the mouse: the mouse turns the camera and aims.");
         Slider(kSensitivity, L"Mouse sensitivity", 1, 200, ini.Get("mouse_sensitivity", 50), L"", L"How far the camera turns when the mouse moves.");
         Check(kInvertY, L"Invert mouse Y", ini.Get("mouse_invert_y", 0) != 0, L"Moving the mouse up looks down.");

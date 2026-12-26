@@ -2462,6 +2462,15 @@ namespace
                 Slider("##deadr", &deadPick, 0, 50, "%d%%");
                 if (deadPick != dead)
                     qt::options::SetStickDeadzoneRight(deadPick);
+#if GAME_QT
+                {
+                    int feel = qt::options::StickAim();
+                    static const char* kFeels[] = { "Original", "Smooth", "Linear" };
+                    if (RowCombo("Stick aiming", &feel, kFeels, 3,
+                                 "Smooth and Linear turn at once, with no build-up. Smooth is gentler near the middle. The top speed is the game's own."))
+                        qt::options::SetStickAim(feel);
+                }
+#endif
 #if GAME_DS
                 bool god = qt::options::GodMode();
                 if (RowCheck("God mode", &god, "For testing: the game's own cheat - you take no damage."))
@@ -3775,6 +3784,8 @@ namespace qt::renderer
     static std::atomic<float> s_pictureWide{ 1.0f };
     static std::atomic<bool> s_scene{ false };
     void NoteStoryScene(bool shown) { s_scene.store(shown, std::memory_order_relaxed); }
+    static std::atomic<bool> s_scope{ false };
+    void NoteScope(bool used) { s_scope.store(used, std::memory_order_relaxed); }
     float PictureWide() { return s_pictureWide.load(std::memory_order_relaxed); }
 
     float DisplayAspect()
@@ -3792,8 +3803,9 @@ namespace qt::renderer
                 qt::renderer_host::Log(gameplay ? "Widescreen: gameplay view on" : "Widescreen: gameplay view off");
         }
 #elif GAME_QT
-        // Films, and screens without the 3D camera, stay 16:9 (qt_camera.cpp).
+        // Films, screens without the 3D camera and scopes stay 16:9 (qt_camera.cpp).
         const bool gameplay = qt::os::MonotonicNs() - s_gameplayViewNs.load(std::memory_order_relaxed) < 300000000ull &&
+                              !s_scope.load(std::memory_order_relaxed) &&
                               (!s_scene.load(std::memory_order_relaxed) || qt::options::UltrawideScenes());
         {
             static std::atomic<int> s_last{ -1 }, s_changes{ 0 };

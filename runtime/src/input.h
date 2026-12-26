@@ -21,6 +21,9 @@ namespace qt
     // Every connected controller merged (buttons ORed, the strongest stick wins),
     // keyboard left out: the F1 menu's controller navigation reads this.
     bool OverlayPadState(HostPadState& out);
+    // Player 1's sticks as the game last read them; false while the right one is really the mouse or
+    // the keyboard (qt_stick.cpp).
+    bool LookPad(HostPadState& out);
     // Names of the controllers in guest slots 0-3 (empty = none), for the overlay.
     std::vector<std::string> ConnectedControllers();
     // The first connected controller is a PlayStation one (DualShock / DualSense).

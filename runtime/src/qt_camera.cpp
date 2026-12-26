@@ -14,6 +14,8 @@
 // Ultrawide (ultrawide, ultrawide_scenes). The game still draws a 1280x720 picture; it is shown
 // stretched to the wider shape, so every camera with a 16:9 picture gets an aspect (+2612) that
 // much wider for the same call. That makes the culling wider too, so nothing is missing at the sides.
+// Through a scope the picture is 16:9: the scope's own picture has a round hole and was made for that shape.
+// The HUD and menus: qt_hud.cpp.
 //
 // Mouse aim. The player (825A0FDC) keeps where they look, relative to the body, in radians:
 // +2544 up / down (down is positive), +2548 left / right (left is positive), +2552 roll. The play
@@ -99,6 +101,8 @@ PPC_FUNC(sub_8223EE30)
     {
         s_aimWider = AimWider(base, scene);
         qt::renderer::NoteStoryScene(scene);
+        const uint32_t player = PPC_LOAD_U32(kPlayerPtr);
+        qt::renderer::NoteScope(!scene && player && PPC_LOAD_U32(player + kAiming) != 0 && PPC_LOAD_U32(player + kScope) == 1);
         qt::renderer::NoteGameplayView();
     }
     const bool widen = !scene && (fov != qt::options::kGameCameraFov || s_aimWider != 1) && SaneAngle(angle);

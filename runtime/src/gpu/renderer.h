@@ -74,6 +74,7 @@ namespace qt::renderer
     // How many times wider than 16:9 the picture is shown, as of the last frame (1 = 16:9).
     float PictureWide();
     void NoteStoryScene(bool shown);   // 16:9 or wide: options::UltrawideScenes
+    void NoteScope(bool used);          // looking through one: 16:9, the shape its picture was made for
     // The game set up its 3D camera this frame (gameplay): only then does a wider
     // screen get the wide view (Conan, Fracture); menus and movies stay 16:9.
     void NoteGameplayView();

@@ -41,6 +41,8 @@ Taken with F12 at 1440p, with a field of view of 110 degrees.
 | **Resolution** | 720p, 1440p or 4K |
 | **Field of view** | 60 to 110 degrees (the game's own is 81), changes straight away |
 | **View while aiming** | See 80 to 200% of what the game shows while you hold aim, for less (or more) zoom |
+| **Ultrawide** | 21:9, 32:9 or the shape of your screen: a wider view, with the HUD and menus unstretched in the middle |
+| **Stick aiming** | Turns at once instead of building up speed. Smooth, Linear or the game's Original |
 | **Crosshair** | 25 to 150% of its own size |
 | **V-Sync and pacing** | Each frame is shown for the same number of screen refreshes when the frame rate divides evenly into your monitor's; V-Sync can be switched while you play |
 | **Mouse aim** | The mouse turns the camera directly, not through a pretend stick; or play with WASD and your own key bindings |
