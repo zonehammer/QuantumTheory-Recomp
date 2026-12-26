@@ -62,7 +62,8 @@ Taken with F12 at 1440p, with a field of view of 110 degrees.
 runs at the right speed at 120 FPS in 4K. Nobody has played it from start to finish yet, so please
 [report](https://github.com/zonehammer/QuantumTheory-Recomp/issues) what you find.
 
-Not tested yet: the later chapters, DLC, and handheld PCs. There is no online play.
+Not tested yet: the later chapters, the USA disc past the opening, how the HUD looks on 21:9 and 32:9, DLC, and
+handheld PCs. There is no online play.
 
 ## What's new in 0.0.2
 
