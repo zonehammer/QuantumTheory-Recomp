@@ -36,6 +36,21 @@ inline constexpr int kDiscLanguageCount = int(sizeof(kDiscLanguages) / sizeof(kD
 // qt_crosshair.cpp
 #define sub_82227E30 sub_82227E58
 #define __imp__sub_82227E30 __imp__sub_82227E58
+// qt_filters.cpp
+#define sub_82117668 sub_82117518
+#define __imp__sub_82117668 __imp__sub_82117518
+#define sub_82117BB8 sub_82117A68
+#define __imp__sub_82117BB8 __imp__sub_82117A68
+#define sub_82115540 sub_821153F0
+#define __imp__sub_82115540 __imp__sub_821153F0
+#define sub_82114C30 sub_82114AE0
+#define __imp__sub_82114C30 __imp__sub_82114AE0
+#define sub_821102C0 sub_82110170
+#define __imp__sub_821102C0 __imp__sub_82110170
+#define sub_8210E1E0 sub_8210E090
+#define __imp__sub_8210E1E0 __imp__sub_8210E090
+#define sub_822386E0 sub_82238948
+#define __imp__sub_822386E0 __imp__sub_82238948
 // qt_fps.cpp
 #define sub_8224A0E0 sub_8224A500
 #define __imp__sub_8224A0E0 __imp__sub_8224A500
