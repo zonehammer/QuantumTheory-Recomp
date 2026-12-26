@@ -36,6 +36,7 @@ BUILD = os.path.join(REPO, "build")
 GAME_XEX = os.path.join(REPO, "game", "extracted", "default.xex")
 GENERATED = os.path.join(REPO, "generated", "ppc")
 STAMP = os.path.join(GENERATED, ".config-stamp")
+OTHER_VERSION = os.path.join(GENERATED, "other-version.txt")    # written by XenonRecomp
 CONFIG_FILES = [os.path.join(REPO, "config", f) for f in ("QT_config.toml", "QT_switch_tables.toml")]
 PATCH = os.path.join(REPO, "patches", "xenonrecomp-qt.patch")
 
@@ -49,6 +50,25 @@ def run(cmd, **kw):
     r = subprocess.run(cmd, cwd=kw.pop("cwd", REPO), **kw)
     if r.returncode != 0:
         sys.exit(f"\nFAILED (exit code {r.returncode}): {' '.join(cmd)}")
+
+
+def recompile(build_dir, jobs):
+    """default.xex -> generated/ppc, or a clear message when it's another version of the game."""
+    if os.path.exists(OTHER_VERSION):
+        os.remove(OTHER_VERSION)
+    try:
+        run(["cmake", "--build", build_dir, "--target", "recompile"] + jobs)
+    except SystemExit:
+        if not os.path.exists(OTHER_VERSION):
+            raise
+        shutil.rmtree(GENERATED, ignore_errors=True)    # may hold that version's code from an earlier try
+        # Out of the way, so the next run (and Setup) asks for a disc again.
+        # prepare_game.py sees the renamed file and replaces everything.
+        os.replace(GAME_XEX, GAME_XEX + ".other-version")
+        # Setup shows the line that starts with "WRONG DISC: ".
+        sys.exit("\nWRONG DISC: This is a different version of Quantum Theory from the one this project was made for. "
+                 "It needs the European disc (English, French, German, Spanish, Italian). "
+                 "Run this again and choose that disc.")
 
 
 def find_llvm_mingw():
@@ -236,7 +256,7 @@ def main():
     fp = config_fingerprint()
     current = open(STAMP).read().strip() if os.path.exists(STAMP) else None
     if current != fp or not os.path.exists(os.path.join(GENERATED, "ppc_func_mapping.cpp")):
-        run(["cmake", "--build", BUILD, "--target", "recompile"] + jobs)
+        recompile(BUILD, jobs)
         with open(STAMP, "w") as f:
             f.write(fp)
         run(configure)  # pick up the generated sources
@@ -352,7 +372,7 @@ def main_linux(args):
     fp = config_fingerprint()
     current = open(STAMP).read().strip() if os.path.exists(STAMP) else None
     if current != fp or not os.path.exists(os.path.join(GENERATED, "ppc_func_mapping.cpp")):
-        run(["cmake", "--build", win_build, "--target", "recompile"] + jobs)
+        recompile(win_build, jobs)
         with open(STAMP, "w") as f:
             f.write(fp)
         run(configure)

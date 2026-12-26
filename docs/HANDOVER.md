@@ -109,3 +109,12 @@ look, over the user's artwork.
 
 `launcher/game.ico`, `launcher/launcher_banner.png` and `docs/banner.jpg` are the user's own
 pictures (icon 03, artwork 03, artwork 03).
+
+## Other versions of the disc
+
+The config, the switch tables and the hooks fit the European `default.xex` only. Issue 1 (26 Dec 2026) came from a disc
+with 2,219 files, 7.25 GB, same title ID, code at other addresses: it failed 569 steps into the build with "undeclared
+label 'loc_8222EC34'". XenonRecomp now looks for the register save/restore helpers at the config's addresses before it
+translates anything (`ConfigMatchesImage` in the patch), and `build.py` turns a miss into the "WRONG DISC:" message that
+Setup shows. `prepare_game.py` prints the disc's region, media ID and hash into the log. Checked with made-up
+`default.xex` files, not with a second real disc.

@@ -1,3 +1,73 @@
+diff --git a/XenonRecomp/main.cpp b/XenonRecomp/main.cpp
+index 12c6d8c..26cd6d8 100644
+--- a/XenonRecomp/main.cpp
++++ b/XenonRecomp/main.cpp
+@@ -1,6 +1,43 @@
+ #include "pch.h"
+ #include "test_recompiler.h"
+ 
++// QT: is this the program the config was written for? Another region's or a later
++// printing's default.xex has the same title ID with its code at other addresses,
++// and used to fail only after most of the game had been compiled. The register
++// save/restore helpers have fixed code, so look for it where the config says.
++static bool ConfigMatchesImage(const Recompiler& recompiler)
++{
++    const auto& config = recompiler.config;
++    const struct { const char* name; uint32_t address, code; } helpers[] =
++    {
++        { "savegprlr_14", config.saveGpr14Address, 0xF9C1FF68 }, // std r14,-0x98(r1)
++        { "restgprlr_14", config.restGpr14Address, 0xE9C1FF68 }, // ld r14,-0x98(r1)
++        { "savefpr_14", config.saveFpr14Address, 0xD9CCFF70 },   // stfd f14,-0x90(r12)
++        { "restfpr_14", config.restFpr14Address, 0xC9CCFF70 },   // lfd f14,-0x90(r12)
++    };
++
++    bool match = true;
++    for (const auto& helper : helpers)
++    {
++        if (helper.address == 0)
++            continue;
++
++        uint32_t code = 0;
++        for (const auto& section : recompiler.image.sections)
++        {
++            if (helper.address >= section.base && helper.address + 4 <= section.base + section.size)
++                code = ByteSwap(*reinterpret_cast<const uint32_t*>(section.data + (helper.address - section.base)));
++        }
++
++        if (code != helper.code)
++        {
++            fmt::println("{} isn't at {:X}: found {:08X}, expected {:08X}", helper.name, helper.address, code, helper.code);
++            match = false;
++        }
++    }
++    return match;
++}
++
+ int main(int argc, char* argv[])
+ {
+ #ifndef XENON_RECOMP_CONFIG_FILE_PATH
+@@ -25,6 +62,21 @@ int main(int argc, char* argv[])
+         if (!recompiler.LoadConfig(path))
+             return -1;
+ 
++        if (recompiler.image.data == nullptr)
++        {
++            fmt::println("ERROR: couldn't read default.xex (damaged?)");
++            return EXIT_FAILURE;
++        }
++
++        if (!ConfigMatchesImage(recompiler))
++        {
++            // For tools/build.py, which explains it to the player.
++            std::ofstream(recompiler.config.directoryPath + recompiler.config.outDirectoryPath + "/other-version.txt")
++                << "default.xex is not the version this config was written for\n";
++            fmt::println("ERROR: this default.xex is not the version the config was written for");
++            return EXIT_FAILURE;
++        }
++
+         recompiler.Analyse();
+ 
+         auto entry = recompiler.image.symbols.find(recompiler.image.entry_point);
 diff --git a/XenonRecomp/recompiler.cpp b/XenonRecomp/recompiler.cpp
 index fa91527..04ce720 100644
 --- a/XenonRecomp/recompiler.cpp
