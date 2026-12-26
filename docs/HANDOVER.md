@@ -104,6 +104,23 @@ and a speed that builds up while the stick is held (`sub_821E68A8`, sight 0x825A
 The hook takes the stick straight from `input.cpp` and keeps the top speeds, the game's sensitivity and its invert settings.
 The hook was compared with the game's own function off the PC (same directions and top speed). **Not played yet.**
 
+## The game's own colour filter and effects (`game_look`, `effect_*` in qt.ini)
+
+`qt_filters.cpp`, the Effects page of the launcher and F1 menu, log lines start "Filters:" and "Effects:". Defaults are the
+game's own; each strength is scaled only for the call that draws it.
+
+- Colour filter: `sub_82117668`, seven words at 0x8259407C: contrast, brightness, saturation (0 = unchanged, -1 = grey), red,
+  green, blue, blend (0-20, shaders in `adjustimagequality`; 7 = soft light, 5 = overlay). `sub_8211BCE0` fills them from the
+  level's environment (`ldm*.bin` in the packs). `exp_set_saturation` (`sub_82262C48`) drains the colour at "game over".
+- Warm tone: `sub_82117BB8`, nine floats at 0x82594058 (shadow, gamma, highlight for red, green, blue), read once from
+  `client.bin`, `scenegraph_common(2)`. The disc also has (1) with 1.13 / 1.0 / 0.9 and (0) with 1 / 1 / 1; the game uses neither.
+- Glow: `sub_82115540`, object +1644; star glare: `sub_82114C30`, +1656 (same slider).
+- Depth of field: `sub_821102C0`, 0x82593F48. Motion blur of the camera: `sub_8210E1E0`, 0x82593E24. The radial blur of
+  some moves is something else and is left alone.
+- Camera shake: `sub_822386E0` starts one; +36 to +104 are its distances and angles. `sub_82238890` plays it.
+
+The looks were previewed off the PC with the shader's own formula. **Not played yet.**
+
 ## How the game times itself
 
 `sub_8224A940` returns each frame's step in 30 FPS frames, from the real time of the last frame (0x825A14F4), but

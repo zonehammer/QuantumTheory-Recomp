@@ -372,7 +372,9 @@ namespace qt::ui
     constexpr float kListW = 640, kListY = 398, kListPitch = 80;
     // The help line: over the top of the panel (as the F1 menu).
     constexpr float kHelpX = 900, kHelpY = 318, kHelpW = 980, kHelpH = 56;
-    inline float ItemY(int i, int count) { (void)count; return kListY + (float(i) + 0.5f) * kListPitch; }
+    // More than seven sections close up, clear of the button under them.
+    inline float ListPitch(int count) { return std::min(kListPitch, 560.0f / float(std::max(count, 1))); }
+    inline float ItemY(int i, int count) { return kListY + (float(i) + 0.5f) * ListPitch(count); }
 
     // art: the project's picture (kArtW x kArtH units), or null.
     inline void PaintPage(HBITMAP art, const std::wstring& version)

@@ -2318,6 +2318,43 @@ namespace
             EndRows();
         }
 
+#if GAME_QT
+        // The game's own colour filter and effects (qt_filters.cpp).
+        void TabEffects()
+        {
+            if (!BeginRows("effects"))
+                return;
+            using namespace qt::options;
+            auto strength = [](const char* label, Effect effect, const char* help) {
+                const int now = EffectValue(effect);
+                int pick = now;
+                Row(label, help);
+                ImGui::PushID(int(effect));
+                Slider("##effect", &pick, 0, 100, "%d%%");
+                ImGui::PopID();
+                if (pick != now)
+                    SetEffectValue(effect, pick);
+            };
+            int look = EffectValue(kGameLook);
+            if (RowCombo("Game look", &look, kLookNames, kLookCount, "The game's own colour filter. Every level has its look; pick one to have it everywhere."))
+                SetEffectValue(kGameLook, look);
+            if (look != 1)
+                strength("Look strength", kLookStrength, "100% is the game's own.");
+            strength("Warm tone", kWarmTone, "The brown tint over the whole game. 100% is the game's own, 0% is neutral.");
+            strength("Glow", kBloom, "The glow and glare round bright lights. 100% is the game's own.");
+            strength("Depth of field", kDepthOfField, "The blur of what is out of focus. 100% is the game's own.");
+            strength("Motion blur", kMotionBlurStrength, "The blur when the camera moves. 100% is the game's own.");
+            strength("Camera shake", kShakeStrength, "From hits and explosions, from the next shake on. 100% is the game's own.");
+            bool changed = false;
+            for (int i = 0; i < kEffectCount; i++)
+                changed |= EffectValue(Effect(i)) != kEffects[i].own;
+            if (changed && RowButton("Effects", "Reset", "Everything on this page back to the game's own."))
+                for (int i = 0; i < kEffectCount; i++)
+                    SetEffectValue(Effect(i), kEffects[i].own);
+            EndRows();
+        }
+#endif
+
         void TabPerformance()
         {
             if (!BeginRows("performance"))
@@ -2649,6 +2686,9 @@ namespace
                 { "General", "Language, button prompts and saves.", [&] { TabGeneral(); } },
                 { "Display", "Window, resolution and V-Sync.", [&] { TabDisplay(); } },
                 { "Graphics", "Anti-aliasing, scaling and the look of the picture.", [&] { TabGraphics(); } },
+#if GAME_QT
+                { "Effects", "The game's own colour filter, glow, blur and camera shake.", [&] { TabEffects(); } },
+#endif
                 { "Performance", "Frame rate and shader loading.", [&] { TabPerformance(); } },
                 { "Controls", "Controller, mouse and keyboard.", [&] { TabControls(); } },
 #if GAME_LP2

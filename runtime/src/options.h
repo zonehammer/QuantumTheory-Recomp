@@ -91,6 +91,21 @@ namespace qt::options
     // builds up speed, 1 = smooth (gentle near the middle), 2 = linear.
     int StickAim();
     void SetStickAim(int v);
+#if GAME_QT
+    // The game's own colour filter and effects (qt_filters.cpp). All but the first are percent of the game's own.
+    enum Effect { kGameLook, kLookStrength, kWarmTone, kBloom, kDepthOfField, kMotionBlurStrength, kShakeStrength, kEffectCount };
+    // 0 = as each level has it, 1 = none, then looks of the game's levels.
+    inline constexpr const char* kLookNames[] = { "Original (each level's own)", "Off", "Cold stone", "Murky green", "Ash grey",
+                                                  "Warm dusk", "Old gold", "Dark amber", "Pale light", "Old photograph" };
+    constexpr int kLookCount = int(sizeof(kLookNames) / sizeof(kLookNames[0]));
+    struct EffectInfo { const char* key; int highest, own; };   // in qt.ini, from 0; own = the game's
+    inline constexpr EffectInfo kEffects[kEffectCount] = {
+        { "game_look", kLookCount - 1, 0 }, { "game_look_strength", 100, 100 }, { "effect_warm_tone", 100, 100 }, { "effect_bloom", 100, 100 },
+        { "effect_depth_of_field", 100, 100 }, { "effect_motion_blur", 100, 100 }, { "effect_camera_shake", 100, 100 },
+    };
+    int EffectValue(Effect effect);
+    void SetEffectValue(Effect effect, int v);
+#endif
     void SetVibration(bool v);
     bool GpuWait();
     void SetGpuWait(bool v);

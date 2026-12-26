@@ -118,7 +118,7 @@ namespace
         kFps = 100, kUltrawide, kWideScenes, kResolution, kFullscreen, kShowFps,
         kFilter, kSharpness, kAntialiasing,
         kMouseAim, kMouseNative, kSensitivity, kInvertY, kVibration,
-        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight, kStickAim,
+        kShaderCache, kVideoMode, kPopups, kSkipIntro, kAniso, kSaveBackups, kBrightness, kContrast, kGamma, kSaturation, kHdMap, kScreenFilter, kFilterStrength, kFov, kAimView, kCrosshair, kAsyncShaders, kShaderPreload, kLanguage, kVoices, kSplitScreen, kDeadLeft, kDeadRight, kStickAim, kGameLook, kLookStrength, kWarmTone, kBloom, kDof, kMotionBlur, kShake,
         kStatus, kPlay, kSaves, kClearShaders, kKeyboard,
         kVsync, kCheckUpdates, kReportBug, kUpdateText, kPrompts,
         kMonitor, kPadTest, kAchievements, kSuit, kPlates, kSkin, kHandheld, kAddDlc, kCheatGod, kCheatGod2, kCheatGauge2, kCheatBoost, kCheatBoost2, kCheatAmmo, kCheatEnergy, kCheatGauge, kCheatOneHit, kCheatTequila, kCheatBombs, kHelp, kTabFirst,   // the sections, in order
@@ -390,7 +390,7 @@ namespace
             HWND tab = Item(kTabFirst + i);
             Data(tab)->on = i == s_section;
             // The game's list down the left (menu_ui.h kListY / kListPitch).
-            SetWindowPos(tab, nullptr, 0, K(ItemY(i, count) - kListPitch * 0.45f), K(kListW), K(kListPitch * 0.9f), SWP_NOZORDER | SWP_NOACTIVATE);
+            SetWindowPos(tab, nullptr, 0, K(ItemY(i, count) - ListPitch(count) * 0.45f), K(kListW), K(ListPitch(count) * 0.9f), SWP_NOZORDER | SWP_NOACTIVATE);
             for (HWND row : s_sections[size_t(i)].rows)
                 ShowWindow(row, i == s_section ? SW_SHOWNA : SW_HIDE);
         }
@@ -549,6 +549,13 @@ namespace
 #if GAME_QT
         s_ini.Set("aim_view", Pos(kAimView));
         s_ini.Set("crosshair_size", Pos(kCrosshair));
+        s_ini.Set("game_look", Selected(kGameLook));
+        s_ini.Set("game_look_strength", Pos(kLookStrength));
+        s_ini.Set("effect_warm_tone", Pos(kWarmTone));
+        s_ini.Set("effect_bloom", Pos(kBloom));
+        s_ini.Set("effect_depth_of_field", Pos(kDof));
+        s_ini.Set("effect_motion_blur", Pos(kMotionBlur));
+        s_ini.Set("effect_camera_shake", Pos(kShake));
 #endif
         s_ini.Set("button_prompts", Selected(kPrompts));
         s_ini.Set("mouse_invert_y", Checked(kInvertY));
@@ -1579,6 +1586,23 @@ namespace
               L"A look laid over the final picture.");
         Slider(kFilterStrength, L"Filter strength", 0, 100, clampIni("screen_filter_strength", 100, 0, 100), L"%", L"How strong the screen filter is.");
         Check(kAniso, L"16x texture filtering", ini.Get("anisotropic_filtering", 1) != 0, L"Sharper floors and walls seen at an angle; costs very little.");
+
+#if GAME_QT
+        // The game's own colour filter and effects (qt_filters.cpp, as options.h and the F1 menu's Effects page).
+        AddSection(L"Effects", L"The game's own colour filter, glow, blur and camera shake.");
+        Combo(kGameLook, L"Game look", { L"Original (each level's own)", L"Off", L"Cold stone", L"Murky green", L"Ash grey", L"Warm dusk",
+                                         L"Old gold", L"Dark amber", L"Pale light", L"Old photograph" }, clampIni("game_look", 0, 0, 9),
+              L"The game's own colour filter. Every level has its look; pick one to have it everywhere.");
+        Slider(kLookStrength, L"Look strength", 0, 100, clampIni("game_look_strength", 100, 0, 100), L"%", L"100% is the game's own.");
+        Slider(kWarmTone, L"Warm tone", 0, 100, clampIni("effect_warm_tone", 100, 0, 100), L"%",
+               L"The brown tint over the whole game. 100% is the game's own, 0% is neutral.");
+        Slider(kBloom, L"Glow", 0, 100, clampIni("effect_bloom", 100, 0, 100), L"%", L"The glow and glare round bright lights. 100% is the game's own.");
+        Slider(kDof, L"Depth of field", 0, 100, clampIni("effect_depth_of_field", 100, 0, 100), L"%",
+               L"The blur of what is out of focus. 100% is the game's own.");
+        Slider(kMotionBlur, L"Motion blur", 0, 100, clampIni("effect_motion_blur", 100, 0, 100), L"%",
+               L"The blur when the camera moves. 100% is the game's own.");
+        Slider(kShake, L"Camera shake", 0, 100, clampIni("effect_camera_shake", 100, 0, 100), L"%", L"From hits and explosions. 100% is the game's own.");
+#endif
 
         AddSection(L"Performance", L"Frame rate and shader loading.");
         int fps = ini.Get("fps", GAME_DWG3 ? 60 : 30), fpsIndex = -1;
