@@ -54,7 +54,7 @@ Taken with F12 at 1440p, with a field of view of 110 degrees.
 | **Launcher and F1 menu** | In the game's own style; both work with a controller (Back + Start opens the F1 menu) |
 | **DLC** | Adds your own downloadable content from your console's package files |
 | **Saves** | Backed up when you start the game; import them from Xenia or another PC |
-| **Languages** | English, German, French, Spanish and Italian |
+| **Languages** | European disc: English, German, French, Spanish and Italian. USA disc: English and French |
 
 ## Status
 
@@ -63,6 +63,14 @@ runs at the right speed at 120 FPS in 4K. Nobody has played it from start to fin
 [report](https://github.com/zonehammer/QuantumTheory-Recomp/issues) what you find.
 
 Not tested yet: the later chapters, DLC, and handheld PCs. There is no online play.
+
+## What's new in 0.0.2
+
+- **The USA disc works** as well as the European one. Setup sees which one you have.
+- Ultrawide: 21:9, 32:9 or your screen's shape, with the HUD and menus unstretched in the middle.
+- Stick aiming without the build-up of speed (Smooth or Linear), or the game's Original.
+- The game's own colour filter and effects as options, on the new Effects page.
+- Setup says so straight away when a disc is a version it can't build.
 
 ## Installing (Windows 10/11, 64-bit)
 
