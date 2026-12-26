@@ -590,8 +590,11 @@ namespace
             if (!haveGame) cmd += L" --iso " + Quote(iso);
             std::regex ninja("^\\[([0-9]+)/([0-9]+)\\]");
             std::regex percent("^\\s*([0-9]+)%");
+            std::string wrongDisc;   // build.py's explanation, when the disc is another version of the game
             DWORD code = Run(cmd, repo, [&](const std::string& line) {
                 std::smatch m;
+                if (line.rfind("WRONG DISC: ", 0) == 0)
+                    wrongDisc = line.substr(12);
                 if (line.rfind("==> ", 0) == 0)
                 {
                     Post(WM_APP_STATUS, Widen(line.substr(4)));
@@ -602,6 +605,8 @@ namespace
                 else if (std::regex_search(line, m, percent))
                     Progress(std::stoi(m[1]));
             });
+            if (code != 0 && !wrongDisc.empty())
+                Fail(Widen(wrongDisc));
             if (code != 0)
                 Fail(L"The build failed. The log above (also in setup.log) says why; Help > Report a bug in the "
                      L"launcher, or a GitHub issue with setup.log attached, gets it looked at.");
@@ -749,7 +754,7 @@ namespace
         bool folder = FromFolder();
         SetWindowTextW(Item(kSourceNote), folder
                            ? L"The folder with default.xex and the media folder (from extract-xiso, Xenia, etc.). It's copied."
-                           : L"A dump of your own Xbox 360 disc of Quantum Theory (2010).");
+                           : L"A dump of your own Xbox 360 disc of Quantum Theory (2010), European version.");
         EnableWindow(Item(kDeleteIso), !folder && !s_busy);
         if (folder)
             SendMessageW(Item(kDeleteIso), BM_SETCHECK, BST_UNCHECKED, 0);

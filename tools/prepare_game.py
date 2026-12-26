@@ -7,13 +7,22 @@ Usage:  python tools/prepare_game.py "path/to/QuantumTheory.iso"
 A folder is copied (it must contain default.xex, at the top or one or two levels
 down). Resumable: re-running skips files that are already complete.
 """
-import os, shutil, struct, sys
+import hashlib, os, shutil, struct, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import xdvdfs_extract as xd
 
 EXPECTED_TITLE_ID = 0x544307DC
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "game", "extracted")
+# build.py renames default.xex to this when it's another version of the game. The
+# files next to it are that version's too, so none of them can be kept.
+OTHER_VERSION = os.path.join(OUT, "default.xex.other-version")
+
+
+def complete(path, size):
+    """Already extracted by an earlier run?"""
+    return not os.path.exists(OTHER_VERSION) and os.path.exists(path) and os.path.getsize(path) == size
+
 
 def find_xex_folder(folder):
     """The folder holding default.xex: the one given, or one or two levels down."""
@@ -48,7 +57,7 @@ def copy_folder(src):
         if rel.lower() == "default.xex":
             dst = os.path.join(OUT, "default.xex")
         os.makedirs(os.path.dirname(dst), exist_ok=True)
-        if not (os.path.exists(dst) and os.path.getsize(dst) == n):
+        if not complete(dst, n):
             tmp = dst + ".part"
             shutil.copyfile(os.path.join(src, rel), tmp)
             os.replace(tmp, dst)
@@ -66,6 +75,7 @@ def main():
     if os.path.isdir(sys.argv[1]):
         copy_folder(sys.argv[1])
         check_xex()
+        forget_other_version()
         return
     iso = sys.argv[1]
     f = open(iso, "rb")
@@ -87,7 +97,7 @@ def main():
             os.makedirs(dst, exist_ok=True)
             continue
         os.makedirs(os.path.dirname(dst) or OUT, exist_ok=True)
-        if not (os.path.exists(dst) and os.path.getsize(dst) == n):
+        if not complete(dst, n):
             f.seek(base + s * xd.SECTOR)
             tmp = dst + ".part"
             with open(tmp, "wb") as o:
@@ -109,13 +119,35 @@ def main():
         sys.exit(f"{len(bad)} files have the wrong size, e.g. {bad[:3]}")
 
     check_xex()
+    forget_other_version()
+
+
+def forget_other_version():
+    if os.path.exists(OTHER_VERSION):
+        os.remove(OTHER_VERSION)
+
+
+def describe_xex(data, xex, hdr):
+    """One line for setup.log that tells the versions of the game apart."""
+    sec, = struct.unpack_from(">I", xex, 16)
+    region, = struct.unpack_from(">I", xex, sec + 0x178)
+    names = [n for mask, n in ((0xFF, "America"), (0xFF00, "Japan/Asia"), (0xFF0000, "Europe/Australia"),
+                               (0xFF000000, "other")) if region & mask]
+    media, version = struct.unpack_from(">II", xex, hdr[0x40006])
+    print(f"default.xex: region {region:08X} ({', '.join(names) or 'none'}), media ID {media:08X}, "
+          f"version {version:08X}, entry {hdr[0x10100]:08X}, SHA-256 {hashlib.sha256(data).hexdigest()}")
 
 
 def check_xex():
-    xex = open(os.path.join(OUT, "default.xex"), "rb").read(0x10000)
+    data = open(os.path.join(OUT, "default.xex"), "rb").read()
+    xex = data[:0x10000]
     assert xex[:4] == b"XEX2", "default.xex is not an XEX2 file"
     n, = struct.unpack_from(">I", xex, 20)
     hdr = {k: v for k, v in (struct.unpack_from(">II", xex, 24 + i * 8) for i in range(n))}
+    try:
+        describe_xex(data, xex, hdr)
+    except (KeyError, ValueError, struct.error) as e:
+        print(f"default.xex: couldn't read its version ({e!r})")
     tid, = struct.unpack_from(">I", xex, hdr[0x40006] + 12)
     if tid != EXPECTED_TITLE_ID:
         print(f"WARNING: title ID {tid:08X} is not Quantum Theory ({EXPECTED_TITLE_ID:08X}); "
