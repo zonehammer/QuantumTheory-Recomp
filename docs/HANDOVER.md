@@ -133,11 +133,26 @@ look, over the user's artwork.
 `launcher/game.ico`, `launcher/launcher_banner.png` and `docs/banner.jpg` are the user's own
 pictures (icon 03, artwork 03, artwork 03).
 
-## Other versions of the disc
+## The two discs
 
-The config, the switch tables and the hooks fit the European `default.xex` only. Issue 1 (26 Dec 2026) came from a disc
-with 2,219 files, 7.25 GB, same title ID, code at other addresses: it failed 569 steps into the build with "undeclared
-label 'loc_8222EC34'". XenonRecomp now looks for the register save/restore helpers at the config's addresses before it
-translates anything (`ConfigMatchesImage` in the patch), and `build.py` turns a miss into the "WRONG DISC:" message that
-Setup shows. `prepare_game.py` prints the disc's region, media ID and hash into the log. Checked with made-up
-`default.xex` files, not with a second real disc.
+The European disc (media ID 33FF9E9E, 2,252 files, `pack/EU`) and the USA disc (En,Fr; 5B7729FE, 2,219 files,
+`pack/OTHER`) hold the same game: files both have are the same size, and the two `default.xex` are one source linked
+twice. 10,763 of 10,792 `.pdata` functions are the same instructions at other addresses (the rest are small
+helpers and two library functions). Global data (0x8253.... up) is at the same addresses, the messages are 16
+bytes lower, and other constants move by a few bytes.
+
+- `tools/build.py` reads the entry point from `game/extracted/default.xex` (`disc_version`) and passes
+  `-DQT_DISC=usa` or `europe`. That picks `config/QT_config_usa.toml` + `QT_switch_tables_usa.toml` and defines
+  `QT_DISC_USA`. A build is for one disc; `module.cpp` refuses the other's `default.xex`.
+- `runtime/src/qt_disc.h` renames the hooked functions. Write hooks with the European addresses and **add a line there
+  for every new `sub_` the runtime hooks or calls**, or the USA build links to nothing or, worse, to another function.
+- The game picks its folder from XGetGameRegion (European sub_82147A28): 0xFF gives `OTHER` with English / French,
+  0xFFFF (what the European build answers) gives `EU`. So the USA build answers 0xFF, and lists only its languages.
+- How the addresses were found: compare each `.pdata` function with its branch targets and `lis`-pair offsets masked,
+  first in order, then through the call targets of matched pairs (no pair disagreed). Data: the same `lis` pair in both
+  copies. The USA switch tables are the European ones moved; the two finder tools on the USA program give the same 115,
+  the 116th is the one done by hand.
+- Any other version (Japan): XenonRecomp looks for the register save/restore helpers at the config's addresses before it
+  translates anything (`ConfigMatchesImage` in the patch), and `build.py` turns a miss into the "WRONG DISC:" message
+  that Setup shows. `prepare_game.py` prints the disc's region, media ID and hash into the log.
+- Issue 1 (26 Dec 2026) came from a disc with 2,219 files, 7.25 GB, so the USA one.

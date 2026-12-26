@@ -1931,15 +1931,18 @@ namespace
             if (!BeginRows("general"))
                 return;
             {
-                static const int kIds[] = { 0, 1, 3, 4, 5, 6 };
+#if QT_DISC_USA
+                static const char* kNames[] = { "Automatic (Windows)", "English", "Fran\xC3\xA7" "ais" };
+#else
                 static const char* kNames[] = { "Automatic (Windows)", "English", "Deutsch", "Fran\xC3\xA7" "ais",
                                                 "Espa\xC3\xB1" "ol", "Italiano" };
+#endif
                 int setting = qt::options::LanguageSetting(), pick = 0;
-                for (int i = 0; i < 6; i++)
-                    if (kIds[i] == setting)
+                for (int i = 0; i < kDiscLanguageCount; i++)
+                    if (kDiscLanguages[i] == setting)
                         pick = i;
-                if (RowCombo("Language", &pick, kNames, 6, "Text in the menus and subtitles. Takes effect at the next start."))
-                    qt::options::SetLanguage(kIds[pick]);
+                if (RowCombo("Language", &pick, kNames, kDiscLanguageCount, "Text in the menus and subtitles. Takes effect at the next start."))
+                    qt::options::SetLanguage(kDiscLanguages[pick]);
             }
 #if GAME_DWG3
             {

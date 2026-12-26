@@ -1,0 +1,60 @@
+# XenonRecomp config for Quantum Theory (Xbox 360), the USA disc (En,Fr). Title ID: 544307DC.
+# The same code as the European disc's (QT_config.toml) at other addresses.
+# Paths are relative to this file. Build the `recompile` target to run it.
+[main]
+file_path = "../game/extracted/default.xex"
+out_directory_path = "../generated/ppc"
+switch_table_file_path = "QT_switch_tables_usa.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = false
+xer_as_local = false
+reserved_as_local = false
+cr_as_local = false
+non_argument_as_local = false
+non_volatile_as_local = false
+
+# Register save/restore helpers (tools/find_helpers.py on the unpacked image; each pattern
+# matches once). The vector ones have no direct callers in this game.
+restgprlr_14_address = 0x82372720
+savegprlr_14_address = 0x823726D0
+restfpr_14_address   = 0x8237422C
+savefpr_14_address   = 0x823741E0
+restvmx_14_address   = 0x824C8B98
+savevmx_14_address   = 0x824C8900
+restvmx_64_address   = 0x824C8C2C
+savevmx_64_address   = 0x824C8994
+
+# CRT setjmp/longjmp (MSVC CRT, same shape as Lost Planet 2's: longjmp restores from r7 and
+# sits 0x320 before setjmp). setjmp has no direct callers; longjmp has 3.
+setjmp_address  = 0x824C9150
+longjmp_address = 0x824C8E30
+
+# Functions whose branches or switch tables leave the analyser's bounds
+# (first recompile, 24 Dec 2026), one entry per real function, none in .pdata. Don't add the
+# addresses 8 bytes before a .pdata function that fix_switch_bounds.py proposes: those 8 bytes
+# are exception data, and an entry there would hide the real function.
+functions = [
+    { address = 0x82147178, size = 0x208 },
+    { address = 0x8214A648, size = 0xDC },
+    { address = 0x82154728, size = 0x1F8 },
+    { address = 0x821AF300, size = 0x94 },
+    { address = 0x821D3A70, size = 0x238 },
+    { address = 0x8222EE50, size = 0x194 },
+    { address = 0x8222EFE8, size = 0xF4 },
+    { address = 0x82243640, size = 0x150 },
+    { address = 0x822754A8, size = 0x2A4 },
+    { address = 0x82278EF8, size = 0x6C0 },
+    { address = 0x82284858, size = 0x2F0 },
+    { address = 0x822B6628, size = 0x204 },
+    { address = 0x822EB0C0, size = 0xF0 },
+    { address = 0x822EF8A8, size = 0x88 },
+    { address = 0x82333EF8, size = 0x238 },
+    { address = 0x8233B350, size = 0x68 },
+    { address = 0x82388760, size = 0x108 },
+    { address = 0x823F4220, size = 0x124 },
+    { address = 0x823F4478, size = 0xD0 },
+    { address = 0x823F4548, size = 0x25C },
+    { address = 0x82429748, size = 0xE0 },
+]

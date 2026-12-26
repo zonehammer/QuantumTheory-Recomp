@@ -65,9 +65,10 @@ Not tested yet: the later chapters, DLC, and handheld PCs. There is no online pl
 
 ## Installing (Windows 10/11, 64-bit)
 
-You need your own Quantum Theory disc image (the **European** version: English, French, German, Spanish and
-Italian; other regions' discs have a different program and don't build yet), or the folder of an already extracted disc, and about 12 GB of free space
-(the extracted disc takes 7 GB of it), besides the disc image itself.
+You need your own Quantum Theory disc image, or the folder of an already extracted disc: the **European** version
+(English, French, German, Spanish and Italian) or the **USA** version (English and French). Setup sees which one it is.
+The Japanese version has a different program and doesn't build. You also need about 12 GB of free space (the extracted
+disc takes 7 GB of it), besides the disc image itself.
 
 1. Download **QTSetup.exe** from the
    [latest release](https://github.com/zonehammer/QuantumTheory-Recomp/releases/latest).

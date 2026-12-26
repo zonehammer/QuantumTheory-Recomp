@@ -107,6 +107,19 @@ namespace qt
             return false;
         }
 
+#if GAME_QT
+        // The European and the USA disc's code can't be mixed: say so instead of running the wrong one.
+        constexpr uint32_t kEntryEurope = 0x823540F0, kEntryUsa = 0x82354208;
+        if (uint32_t(image.entry_point) == (QT_DISC_USA ? kEntryEurope : kEntryUsa))
+        {
+            LogFatal("This build was made from the %s disc, but game\\extracted has the files of the %s one.\n"
+                     "Run python tools\\build.py to build it again for that disc.",
+                     QT_DISC_USA ? "USA" : "European", QT_DISC_USA ? "European" : "USA");
+            return false;
+        }
+        Log("Disc: %s version", QT_DISC_USA ? "USA" : "European");
+#endif
+
         // ---- Image + function table ----
         Log("Loader: mapping image");
         g_mem.Commit(PPC_IMAGE_BASE, PPC_IMAGE_SIZE);

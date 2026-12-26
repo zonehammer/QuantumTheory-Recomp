@@ -577,9 +577,8 @@ namespace
         s_ini.Set("async_shaders", Checked(kAsyncShaders));
         s_ini.Set("shader_preload", Checked(kShaderPreload));
         {
-            static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
             int pick = Selected(kLanguage);
-            s_ini.Set("language", kLanguageIds[pick >= 0 && pick < 6 ? pick : 0]);
+            s_ini.Set("language", kDiscLanguages[pick >= 0 && pick < kDiscLanguageCount ? pick : 0]);
         }
 #if GAME_LP2
         s_ini.Set("god_mode", Checked(kCheatGod));
@@ -1513,12 +1512,15 @@ namespace
         using qt::ui::Kind;
         AddSection(L"General", L"Language, button prompts and saves.");
         {
-            static const int kLanguageIds[] = { 0, 1, 3, 4, 5, 6 };
             int lang = ini.Get("language", 0), pick = 0;
-            for (int i = 0; i < 6; i++)
-                if (kLanguageIds[i] == lang)
+            for (int i = 0; i < kDiscLanguageCount; i++)
+                if (kDiscLanguages[i] == lang)
                     pick = i;
+#if QT_DISC_USA
+            Combo(kLanguage, L"Language", { L"Automatic (Windows)", L"English", L"Français" }, pick,
+#else
             Combo(kLanguage, L"Language", { L"Automatic (Windows)", L"English", L"Deutsch", L"Français", L"Español", L"Italiano" }, pick,
+#endif
                   L"Text in the menus and subtitles.");
         }
 #if GAME_DWG3

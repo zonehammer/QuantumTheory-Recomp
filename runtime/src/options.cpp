@@ -941,8 +941,11 @@ namespace qt::options
     {
         int v = s_language.load(std::memory_order_relaxed);
         if (v)
-            return v;
+            return !QT_DISC_USA || v == 4 ? v : 1;
         // Automatic: the Windows display language, when the game has it.
+#if QT_DISC_USA
+        return os::UserLanguageId() == 0x0C ? 4 : 1;   // French, else English: all that disc has
+#endif
         int windows = os::UserLanguageId();   // primary language id (LANG_*)
         switch (windows)
         {

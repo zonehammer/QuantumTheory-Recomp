@@ -18,6 +18,9 @@ namespace qt::text
 {
     namespace
     {
+        // The USA disc's program has the same messages, all this much lower.
+        constexpr uint32_t kMessagesLower = QT_DISC_USA ? 16 : 0;
+
         struct Line { uint32_t at; std::u16string_view text; };
 
         const Line kLines[] = {
@@ -97,9 +100,10 @@ namespace qt::text
         size_t done = 0;
         for (const Line& line : kLines)
         {
-            if (line.at < base || line.at - base + 1024 > size)
+            const uint32_t at = line.at - kMessagesLower;
+            if (at < base || at - base + 1024 > size)
                 continue;
-            uint8_t* p = image + (line.at - base);
+            uint8_t* p = image + (at - base);
             const size_t room = XboxString(p);
             if (line.text.size() > room)
                 continue;
