@@ -274,9 +274,22 @@ namespace
     std::unique_ptr<xe::gpu::GraphicsSystem> s_graphics;
     uint32_t s_resolutionScale = 1;   // rendering resolution = 1280x720 x this
 
+#if GAME_QT
+    // The picture's shape if one is chosen (21:9 as such screens have it: 2560x1080), else 0.
+    float ChosenAspect()
+    {
+        const int pick = qt::options::Ultrawide();
+        return pick == 2 ? 64.0f / 27 : pick == 3 ? 32.0f / 9 : 0;
+    }
+#endif
+
     // Width / height of the main monitor (16:9 if unknown).
     float ScreenAspect()
     {
+#if GAME_QT
+        if (const float chosen = ChosenAspect(); chosen != 0)
+            return chosen;
+#endif
 #if XE_PLATFORM_WIN32
         int x, y, w, h;
         if (!qt::os::GameDisplayRect(x, y, w, h))
@@ -2056,6 +2069,20 @@ namespace
                 if (qt::options::ResolutionScale() != qt::options::RunningResolutionScale())
                     Note("Restart the game to change the resolution.");
             }
+#if GAME_QT
+            {
+                static const char* const kNames[] = { "16:9 (original)", "Automatic", "21:9", "32:9" };
+                int pick = qt::options::Ultrawide();
+                if (RowCombo("Picture shape", &pick, kNames, 4, "Wider screens see more at the sides. Menus stay in the middle. Sharpest after a restart."))
+                    qt::options::SetUltrawide(pick);
+                if (pick)
+                {
+                    bool scenes = qt::options::UltrawideScenes();
+                    if (RowCheck("Wide story scenes", &scenes, "Off: story scenes stay 16:9, the shape they were made for."))
+                        qt::options::SetUltrawideScenes(scenes);
+                }
+            }
+#endif
 #if GAME_DS || GAME_FR
             {
                 bool wide = qt::options::Widescreen();
@@ -3745,6 +3772,11 @@ namespace qt::renderer
     static std::atomic<uint64_t> s_gameplayViewNs{ 0 };
     void NoteGameplayView() { s_gameplayViewNs.store(qt::os::MonotonicNs(), std::memory_order_relaxed); }
 
+    static std::atomic<float> s_pictureWide{ 1.0f };
+    static std::atomic<bool> s_scene{ false };
+    void NoteStoryScene(bool shown) { s_scene.store(shown, std::memory_order_relaxed); }
+    float PictureWide() { return s_pictureWide.load(std::memory_order_relaxed); }
+
     float DisplayAspect()
     {
         constexpr float k169 = 16.0f / 9.0f;
@@ -3758,6 +3790,15 @@ namespace qt::renderer
             static std::atomic<int> s_last{ -1 }, s_changes{ 0 };
             if (s_last.exchange(gameplay) != int(gameplay) && s_changes.fetch_add(1) < 60)
                 qt::renderer_host::Log(gameplay ? "Widescreen: gameplay view on" : "Widescreen: gameplay view off");
+        }
+#elif GAME_QT
+        // Films, and screens without the 3D camera, stay 16:9 (qt_camera.cpp).
+        const bool gameplay = qt::os::MonotonicNs() - s_gameplayViewNs.load(std::memory_order_relaxed) < 300000000ull &&
+                              (!s_scene.load(std::memory_order_relaxed) || qt::options::UltrawideScenes());
+        {
+            static std::atomic<int> s_last{ -1 }, s_changes{ 0 };
+            if (s_last.exchange(gameplay) != int(gameplay) && s_changes.fetch_add(1) < 60)
+                qt::renderer_host::Log(gameplay ? "Ultrawide: 3D view on" : "Ultrawide: 3D view off (16:9)");
         }
 #else
         constexpr bool gameplay = true;
@@ -3773,10 +3814,17 @@ namespace qt::renderer
                 if (float(w) / float(h) > 4.0f)
                     w = h * 4;   // wider than 36:9 isn't worth it
             }
+#if GAME_QT
+            if (const float chosen = ChosenAspect(); chosen != 0)
+                w = uint32_t(1080 * chosen + 0.5f), h = 1080;   // with bars where the screen has another shape
+#endif
         }
 #endif
         xe::gpu::qt_display_aspect_x.store(w, std::memory_order_relaxed);
         xe::gpu::qt_display_aspect_y.store(h, std::memory_order_relaxed);
+#if GAME_QT
+        s_pictureWide.store(float(w) / float(h) / k169, std::memory_order_relaxed);
+#endif
         // The HUD (drawn after the final composite) stays 16:9 in the middle.
         xe::gpu::qt_hud_squeeze.store(qt::options::WidescreenHud() ? (16.0f / 9.0f) * float(h) / float(w) : 1.0f,
                                        std::memory_order_relaxed);

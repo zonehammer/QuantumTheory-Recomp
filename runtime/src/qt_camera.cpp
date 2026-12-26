@@ -11,6 +11,10 @@
 // scope) changes to a camera of its own, closer and with its own angle. The view is widened by
 // aim_view percent for as long as aim is held without the scope, eased in and out in real time.
 //
+// Ultrawide (ultrawide, ultrawide_scenes). The game still draws a 1280x720 picture; it is shown
+// stretched to the wider shape, so every camera with a 16:9 picture gets an aspect (+2612) that
+// much wider for the same call. That makes the culling wider too, so nothing is missing at the sides.
+//
 // Mouse aim. The player (825A0FDC) keeps where they look, relative to the body, in radians:
 // +2544 up / down (down is positive), +2548 left / right (left is positive), +2552 roll. The play
 // camera (sub_8223A3E0) is placed from those angles. sub_821C6478(player, angles) turns by three
@@ -22,6 +26,7 @@
 #include "game.h"
 
 #if GAME_QT
+#include "gpu/renderer.h"
 #include "input.h"
 #include "log.h"
 #include "options.h"
@@ -42,7 +47,7 @@ extern "C" void __imp__sub_821C6478(PPCContext& ctx, uint8_t* base);
 namespace
 {
     constexpr uint32_t kCameraPtr = 0x825A1344, kPlayerPtr = 0x825A0FDC;
-    constexpr uint32_t kFovY = 2608, kMode = 4304, kPitch = 2544, kYaw = 2548;
+    constexpr uint32_t kFovY = 2608, kAspect = 2612, kMode = 4304, kPitch = 2544, kYaw = 2548;
     constexpr uint32_t kAiming = 3332, kScope = 3336;
     constexpr double kPi = 3.14159265358979, kRad = kPi / 180.0;
     // The play camera is 51.57 degrees high: 81.3 wide at 16:9, shown as 81 (kGameCameraFov).
@@ -91,7 +96,11 @@ PPC_FUNC(sub_8223EE30)
     const int fov = qt::options::CameraFov();
     // (Another camera, such as a mirror's, has no part in the easing.)
     if (camera == PPC_LOAD_U32(kCameraPtr))
+    {
         s_aimWider = AimWider(base, scene);
+        qt::renderer::NoteStoryScene(scene);
+        qt::renderer::NoteGameplayView();
+    }
     const bool widen = !scene && (fov != qt::options::kGameCameraFov || s_aimWider != 1) && SaneAngle(angle);
 
     // What aiming does to the camera, once for aiming and once for a scope.
@@ -118,7 +127,20 @@ PPC_FUNC(sub_8223EE30)
         // (at most 110 degrees high: a wide field of view and a wide aim view together)
         StoreFloat(base, camera + kFovY, float(std::min(2 * std::atan(std::tan(angle / 2.0) * wider), 110 * kRad)));
     }
+    const float aspect = LoadFloat(base, camera + kAspect), across = qt::renderer::PictureWide();
+    const bool shape169 = std::fabs(aspect - 16.0f / 9) < 0.02f;
+    if (across > 1.01f)
+    {
+        static std::atomic<int> s_told[2]{};
+        if (s_told[shape169].exchange(int(across * 100)) != int(across * 100))
+            qt::Log("Ultrawide: camera %08X has aspect %.3f: %s (picture x%.2f)", camera, aspect,
+                    shape169 ? "widened" : "left alone", across);
+        if (shape169)
+            StoreFloat(base, camera + kAspect, aspect * across);
+    }
     __imp__sub_8223EE30(ctx, base);
+    if (across > 1.01f && shape169)
+        StoreFloat(base, camera + kAspect, aspect);
     if (widen)
         StoreFloat(base, camera + kFovY, angle);
 }

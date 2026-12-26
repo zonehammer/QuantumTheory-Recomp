@@ -81,6 +81,14 @@ The camera on screen is at [0x825A1344]: +2548 eye, +2560 look-at, +2608 vertica
 The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / right against the body (left positive),
 +3320 state, +3356 stance, +3332 aiming. `sub_821C6478(player, angles)` adds to them; `sub_821C07A8` applies the limits.
 
+## Ultrawide (`ultrawide`, `ultrawide_scenes` in qt.ini)
+
+0 = 16:9, 1 = as the screen or window (default), 2 = 21:9, 3 = 32:9; the method is Afro Samurai's. The game still draws
+1280x720; the picture is shown stretched, with more pixels across, and `sub_8223EE30` gets an aspect (+2612) that much
+wider for each camera whose own is 16:9. Without the 3D camera for 0.3 s (films, loading) the picture is 16:9.
+Log lines start "Ultrawide:". **Not played yet, and the HUD and in-game menus are still stretched**: their flat
+projection has to be found in the game's code and widened too.
+
 ## How the game times itself
 
 `sub_8224A940` returns each frame's step in 30 FPS frames, from the real time of the last frame (0x825A14F4), but

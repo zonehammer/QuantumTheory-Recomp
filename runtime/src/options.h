@@ -178,6 +178,11 @@ namespace qt::options
     // Fill screens and windows wider than 16:9 (Hor+: the view widens).
     bool Widescreen();
     void SetWidescreen(bool v);
+    // Quantum Theory: the picture's shape. 0 = 16:9, 1 = the screen's or window's, 2 = 21:9, 3 = 32:9.
+    int Ultrawide();
+    void SetUltrawide(int v);
+    bool UltrawideScenes();   // story scenes too
+    void SetUltrawideScenes(bool v);
     // Widescreen: keep the HUD 16:9 in the middle (else it stretches).
     bool WidescreenHud();
     void SetWidescreenHud(bool v);
