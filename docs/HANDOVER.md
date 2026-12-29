@@ -81,6 +81,10 @@ The camera on screen is at [0x825A1344]: +2548 eye, +2560 look-at, +2608 vertica
 The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / right against the body (left positive),
 +3320 state, +3356 stance, +3332 aiming. `sub_821C6478(player, angles)` adds to them; `sub_821C07A8` applies the limits.
 
+On a mounted gun (player +3440 = 2) `sub_821C07A8` copies the gun's up / down angle over the player's, so the mouse has to
+turn the gun itself: `sub_821C6238(player, angles)`, the stick's own way (29 Dec 2026, `TurnGun` in `qt_camera.cpp`, log
+lines "Mouse: mounted gun"). Only the look (right stick) turns a gun; the movement stick has no part in it. **Not played yet.**
+
 ## Ultrawide (`ultrawide`, `ultrawide_scenes` in qt.ini)
 
 0 = 16:9, 1 = as the screen or window (default), 2 = 21:9, 3 = 32:9; the method is Afro Samurai's. The game still draws

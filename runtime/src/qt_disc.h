@@ -26,6 +26,10 @@ inline constexpr int kDiscLanguageCount = int(sizeof(kDiscLanguages) / sizeof(kD
 #define __imp__sub_821C07A8 __imp__sub_821C0328
 #define sub_821C6478 sub_821C5FF8
 #define __imp__sub_821C6478 __imp__sub_821C5FF8
+#define sub_821C6238 sub_821C5DB8
+#define __imp__sub_821C6238 __imp__sub_821C5DB8
+#define sub_821C6610 sub_821C6190
+#define __imp__sub_821C6610 __imp__sub_821C6190
 #define sub_8223EE30 sub_8223F098
 #define __imp__sub_8223EE30 __imp__sub_8223F098
 // qt_cheats.cpp
