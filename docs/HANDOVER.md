@@ -152,7 +152,9 @@ look, over the user's artwork.
 ## Pictures
 
 `launcher/game.ico`, `launcher/launcher_banner.png` and `docs/banner.jpg` are the user's own
-pictures (icon 03, artwork 03, artwork 03).
+pictures, from `Quantum_Theory_Square_Icons_Corrected.zip` (29 Dec 2026): the Syd icon (just the face at 32
+pixels and below, clear corners), and the banner. The launcher's page is that banner without its title, the title
+again at the top right, and the Living Tower icon's picture, blurred, below.
 
 ## The two discs
 
