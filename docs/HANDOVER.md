@@ -83,7 +83,7 @@ The player is at [0x825A0FDC]: +2544 up / down (down positive), +2548 left / rig
 
 On a mounted gun (player +3440 = 2) `sub_821C07A8` copies the gun's up / down angle over the player's, so the mouse has to
 turn the gun itself: `sub_821C6238(player, angles)`, the stick's own way (29 Dec 2026, `TurnGun` in `qt_camera.cpp`, log
-lines "Mouse: mounted gun"). Only the look (right stick) turns a gun; the movement stick has no part in it. **Not played yet.**
+lines "Mouse: mounted gun"). Only the look (right stick) turns a gun; the movement stick has no part in it. **Played 29 Dec 2026 on the European disc; not yet on the USA disc.**
 
 ## Ultrawide (`ultrawide`, `ultrawide_scenes` in qt.ini)
 
