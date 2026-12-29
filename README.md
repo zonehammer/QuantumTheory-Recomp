@@ -65,13 +65,12 @@ runs at the right speed at 120 FPS in 4K. Nobody has played it from start to fin
 Not tested yet: the later chapters, the USA disc past the opening, how the HUD looks on 21:9 and 32:9, DLC, and
 handheld PCs. There is no online play.
 
-## What's new in 0.0.2
+## What's new in 0.0.3
 
-- **The USA disc works** as well as the European one. Setup sees which one you have.
-- Ultrawide: 21:9, 32:9 or your screen's shape, with the HUD and menus unstretched in the middle.
-- Stick aiming without the build-up of speed (Smooth or Linear), or the game's Original.
-- The game's own colour filter and effects as options, on the new Effects page.
-- Setup says so straight away when a disc is a version it can't build.
+- The mouse now aims turrets (mounted guns), left, right, up and down.
+- A new icon, launcher picture and banner.
+
+New in 0.0.2: the USA disc, ultrawide, stick aiming without the build-up of speed, and the Effects page.
 
 ## Installing (Windows 10/11, 64-bit)
 

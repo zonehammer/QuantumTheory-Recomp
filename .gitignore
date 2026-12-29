@@ -5,6 +5,7 @@
 !/generated/README.md
 *.iso
 *.7z
+/*.zip
 /Quantum Theory (Europe)*/
 *.xex
 *.xexp

@@ -25,6 +25,14 @@
 // one mouse count is always the same angle, with no stick dead zone, curve or turn speed limit.
 // Where this doesn't run (menus, scenes) the mouse goes back to the right stick after 300 ms
 // (input.cpp NativeLookActive). QT_NO_NATIVE_LOOK=1 turns it off.
+//
+// Mounted guns. On one (player +3440 = 2) sub_821C07A8 only copies the gun's own up / down angle to
+// the player, so angles added to the player are lost. The gun is +20 of the entry of type 2 (+8) in
+// the player's list at +3788; +2908 its angle up / down, +2912 left / right, +2648 its settings:
+// +2632 turning speed, +2636 up, +2640 down, +2644 left and +2648 right limit in degrees.
+// sub_821C6238(player, angles) is how the stick turns it: it checks that the player may look now,
+// divides the angles by the player's look speed (sub_821C6610), and sub_8229CF70 multiplies them by
+// the gun's speed and applies the limits. The mouse goes the same way, with both speeds taken out.
 #include "game.h"
 
 #if GAME_QT
@@ -45,12 +53,16 @@
 extern "C" void __imp__sub_8223EE30(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__sub_821C07A8(PPCContext& ctx, uint8_t* base);
 extern "C" void __imp__sub_821C6478(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__sub_821C6238(PPCContext& ctx, uint8_t* base);
+extern "C" void __imp__sub_821C6610(PPCContext& ctx, uint8_t* base);
 
 namespace
 {
     constexpr uint32_t kCameraPtr = 0x825A1344, kPlayerPtr = 0x825A0FDC;
     constexpr uint32_t kFovY = 2608, kAspect = 2612, kMode = 4304, kPitch = 2544, kYaw = 2548;
     constexpr uint32_t kAiming = 3332, kScope = 3336;
+    constexpr uint32_t kMounted = 3440, kHeldFirst = 3788, kHeldEnd = 3792;
+    constexpr uint32_t kGunPitch = 2908, kGunYaw = 2912, kGunSettings = 2648, kGunSpeed = 2632;
     constexpr double kPi = 3.14159265358979, kRad = kPi / 180.0;
     // The play camera is 51.57 degrees high: 81.3 wide at 16:9, shown as 81 (kGameCameraFov).
     const double kGameTanX = 0.858766;
@@ -87,6 +99,63 @@ namespace
     }
 
     bool SaneAngle(float v) { return std::isfinite(v) && v > 0.02f && v < 3.0f; }
+
+    // The mounted gun the player is on, 0 if there is none.
+    uint32_t MountedGun(uint8_t* base, uint32_t player)
+    {
+        if (PPC_LOAD_U32(player + kMounted) != 2)
+            return 0;
+        const uint32_t end = PPC_LOAD_U32(player + kHeldEnd);
+        for (uint32_t at = PPC_LOAD_U32(player + kHeldFirst), n = 0; at != end && n < 32; at += 4, n++)
+            if (const uint32_t held = PPC_LOAD_U32(at); held && PPC_LOAD_U32(held + 8) == 2)
+                return PPC_LOAD_U32(held + 20);
+        return 0;
+    }
+
+    // Turns the mounted gun by these angles (radians; down and left are positive).
+    void TurnGun(PPCContext& ctx, uint8_t* base, uint32_t player, uint32_t gun, double down, double left)
+    {
+        const uint32_t settings = PPC_LOAD_U32(gun + kGunSettings);
+        if (!settings)
+            return;
+        PPCContext call = ctx;
+        __imp__sub_821C6610(call, base);
+        const double look = call.f1.f64, speed = LoadFloat(base, settings + kGunSpeed);
+        const bool turns = std::isfinite(look) && std::isfinite(speed) && look > 1e-4 && speed > 1e-4;
+        const float pitch = LoadFloat(base, gun + kGunPitch), yaw = LoadFloat(base, gun + kGunYaw);
+        bool allowed = false;
+        if (turns)
+        {
+            // A stack frame of our own, with the angles in it: the function calls others.
+            call = ctx;
+            const uint32_t frame = (ctx.r1.u32 - 256) & ~15u, angles = frame + 128;
+            PPC_STORE_U32(frame, ctx.r1.u32);
+            StoreFloat(base, angles, float(down * look / speed));
+            StoreFloat(base, angles + 4, float(left * look / speed));
+            StoreFloat(base, angles + 8, 0.0f);
+            call.r1.u64 = frame;
+            call.r3.u64 = player;
+            call.r4.u64 = angles;
+            __imp__sub_821C6238(call, base);
+            ctx.fpscr = call.fpscr;   // it follows the processor's own setting
+            allowed = call.r3.u32 != 0;
+        }
+
+        // One line for each gun when the mouse first turns it, and one when it may not (game thread only).
+        static uint32_t s_turned = 0, s_refused = 0;
+        uint32_t& told = allowed ? s_turned : s_refused;
+        if (told == gun)
+            return;
+        told = gun;
+        const uint32_t camera = PPC_LOAD_U32(kCameraPtr);
+        qt::Log("Mouse: mounted gun %08X %s: asked %.2f down, %.2f left, went from %.2f / %.2f to %.2f / %.2f degrees "
+                "(look speed %.3f, the gun's %.3f, limits %.0f up, %.0f down, %.0f left, %.0f right, camera mode %d)",
+                gun, allowed ? "turned" : turns ? "may not turn now" : "has no speed", down / kRad, left / kRad,
+                pitch / kRad, yaw / kRad, LoadFloat(base, gun + kGunPitch) / kRad, LoadFloat(base, gun + kGunYaw) / kRad,
+                look, speed, LoadFloat(base, settings + 2636), LoadFloat(base, settings + 2640),
+                LoadFloat(base, settings + 2644), LoadFloat(base, settings + 2648),
+                camera ? int(PPC_LOAD_U32(camera + kMode)) : -1);
+    }
 }
 
 PPC_FUNC(sub_8223EE30)
@@ -170,6 +239,13 @@ PPC_FUNC(sub_821C07A8)
         double down = std::clamp(dy * perCount, -kMax, kMax);
         if (qt::options::MouseInvertY())
             down = -down;
+
+        if (const uint32_t gun = MountedGun(base, player))
+        {
+            TurnGun(ctx, base, player, gun, down, -right);
+            __imp__sub_821C07A8(ctx, base);   // the player's angle follows the gun's
+            return;
+        }
 
         PPCContext call = ctx;   // leaf function: its angles go below this frame's stack
         const uint32_t angles = (ctx.r1.u32 - 256) & ~15u;
